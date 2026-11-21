@@ -182,8 +182,9 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
 
         {/* GEMINI LIVE VOICE API BUTTON */}
         <button
+          type="button"
           onClick={() => setIsVoiceLiveActive(true)}
-          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] hover:bg-[#F8FAF8] text-[#24372D] dark:text-[#E6EEE8] text-xs font-semibold border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition"
+          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] hover:bg-[#F8FAF8] dark:hover:bg-[#223328] text-[#24372D] dark:text-[#E6EEE8] text-xs font-semibold border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition cursor-pointer"
           title="Start Live Voice Conversation with Gemini"
         >
           <Radio className="w-3.5 h-3.5 text-[#D83B3B] animate-pulse" />
@@ -192,8 +193,9 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
 
         {/* GEMINI AI COPILOT CHAT TRIGGER */}
         <button
+          type="button"
           onClick={() => setIsAiAssistantOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] hover:bg-[#F8FAF8] text-[#25845A] dark:text-[#2DA16E] text-xs font-bold border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] hover:bg-[#F8FAF8] dark:hover:bg-[#223328] text-[#25845A] dark:text-[#2DA16E] text-xs font-bold border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition cursor-pointer"
           title="Open SolarFlow AI Copilot"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#25845A]" />
@@ -202,8 +204,10 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
 
         {/* DARK / LIGHT MODE TOGGLE BUTTON */}
         <button
+          type="button"
           onClick={toggleDarkMode}
-          className="p-2 rounded-xl text-[#68786E] hover:text-[#24372D] dark:text-[#8E9F94] dark:hover:text-white bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition"
+          aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="p-2 rounded-xl text-[#68786E] hover:text-[#24372D] dark:text-[#8E9F94] dark:hover:text-white bg-[#FFFFFF] dark:bg-[#1B2720] hover:bg-[#F8FAF8] dark:hover:bg-[#223328] border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] transition cursor-pointer"
           title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
           {isDarkMode ? <Sun className="w-4 h-4 text-[#D99A18]" /> : <Moon className="w-4 h-4 text-[#25845A]" />}

@@ -12,12 +12,14 @@ import {
   Building2,
   Eye,
 } from 'lucide-react';
-import { Invoice, InvoiceItem, CompanySettings } from '../../types';
+import { Invoice, InvoiceItem, CompanySettings, Payment, CashInTransaction } from '../../types';
 import { COMPANY_LOGO_DATA_URI } from '../../data/mockData';
 
 interface GSTTaxInvoiceProps {
   invoice: Invoice;
   companySettings: CompanySettings;
+  linkedPayments?: Payment[];
+  linkedCashIns?: CashInTransaction[];
   onClose?: () => void;
   onEdit?: (invoice: Invoice) => void;
 }
@@ -106,6 +108,8 @@ export function numberToWordsINR(amount: number): string {
 export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
   invoice,
   companySettings,
+  linkedPayments = [],
+  linkedCashIns = [],
   onClose,
   onEdit,
 }) => {
@@ -281,6 +285,13 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
       page-break-inside: avoid !important;
       border-top: 1px solid #000 !important;
     }
+    .bill-items-advance,
+    .bill-items-balance {
+      height: 6mm !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      border-top: 1px solid #000 !important;
+    }
     .bill-summary {
       height: auto !important;
       min-height: 16mm !important;
@@ -392,9 +403,17 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
 
   const handleShare = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(
-        `${docTitle}: ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName}\nTotal Amount: ₹${invoice.grandTotal?.toLocaleString('en-IN')}\nDate: ${invoice.date}`
-      );
+      const shareLines = [
+        `${docTitle}: ${invoice.invoiceNumber}`,
+        `Customer: ${invoice.customerName}`,
+        `Grand Total: ₹${finalGrandTotal.toLocaleString('en-IN')}`,
+      ];
+      if (hasAdvanceReceived) {
+        shareLines.push(`Advance Received: ₹${advanceReceived.toLocaleString('en-IN')}`);
+        shareLines.push(`Balance Due: ₹${netBalanceDue.toLocaleString('en-IN')}`);
+      }
+      shareLines.push(`Date: ${invoice.date}`);
+      navigator.clipboard.writeText(shareLines.join('\n'));
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
     }
@@ -471,6 +490,15 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
   const roundedGrandTotal = Math.round(rawGrandTotal);
   const finalGrandTotal = invoice.grandTotal ?? roundedGrandTotal;
 
+  // Check both invoice.advancePaid and linked Payment / confirmed Cash In records without double-counting
+  const invoiceAdvance = Number(invoice.advancePaid) || 0;
+  const paymentsAdvance = linkedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const cashInAdvance = linkedCashIns.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+  const rawAdvanceReceived = Math.max(invoiceAdvance, paymentsAdvance, cashInAdvance);
+  const advanceReceived = Math.max(0, Math.round(rawAdvanceReceived * 100) / 100);
+  const hasAdvanceReceived = advanceReceived > 0;
+  const netBalanceDue = Math.max(0, Math.round((finalGrandTotal - advanceReceived) * 100) / 100);
+
   // Group items for HSN/SAC summary table
   const hsnGroups = items.reduce((acc: Record<string, { hsn: string; gstRate: number; taxable: number; cgst: number; sgst: number; totalTax: number }>, item) => {
     const key = `${item.hsnCode}_${item.gstPercent}`;
@@ -516,19 +544,21 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
   const vehicleNo = invoice.vehicleNo || '';
   const grNo = invoice.grNo || '';
 
-  // Dynamic UPI Payment QR Code Generation
+  // Dynamic UPI Payment QR Code Generation (uses Net Balance Due when advance has been received)
   const merchantUpiId = (companySettings.upiId || 'usatyam30-5@okicici').trim();
   const merchantName = (companySettings.companyName || 'Upadhyay Brother Solar Works').trim();
+  const payableAmountForQr = hasAdvanceReceived ? netBalanceDue : finalGrandTotal;
   const upiAmount =
-    typeof finalGrandTotal === 'number'
-      ? Number.isInteger(finalGrandTotal)
-        ? finalGrandTotal.toString()
-        : finalGrandTotal.toFixed(2)
-      : String(finalGrandTotal || 0);
+    typeof payableAmountForQr === 'number'
+      ? Number.isInteger(payableAmountForQr)
+        ? payableAmountForQr.toString()
+        : payableAmountForQr.toFixed(2)
+      : String(payableAmountForQr || 0);
 
-  const dynamicUpiUri = `upi://pay?pa=${merchantUpiId}&pn=${encodeURIComponent(
-    merchantName
-  )}&am=${upiAmount}&cu=INR`;
+  const dynamicUpiUri =
+    payableAmountForQr > 0
+      ? `upi://pay?pa=${merchantUpiId}&pn=${encodeURIComponent(merchantName)}&am=${upiAmount}&cu=INR`
+      : `upi://pay?pa=${merchantUpiId}&pn=${encodeURIComponent(merchantName)}&cu=INR`;
 
   const upiQrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(
     dynamicUpiUri
@@ -551,7 +581,10 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
     }
     return acc + h;
   }, 0);
-  const isMultiPage = items.length > 7 || estimatedItemsHeight > 88;
+  const extraSummaryHeight = hasAdvanceReceived ? 12 : 0;
+  const isMultiPage =
+    items.length > (hasAdvanceReceived ? 6 : 7) ||
+    estimatedItemsHeight + extraSummaryHeight > 88;
 
   return (
     <div id="print-modal-root" className="flex flex-col h-full bg-slate-900/90 text-slate-100 print:h-auto print:bg-white print:overflow-visible print:block">
@@ -969,6 +1002,47 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
                     })}
                   </td>
                 </tr>
+
+                {/* ADVANCE RECEIVED & BALANCE DUE ROWS (SHOWN WHEN ADVANCE PAYMENT > 0) */}
+                {hasAdvanceReceived && (
+                  <>
+                    <tr className="bill-items-advance border-t border-black text-[10px]">
+                      <td colSpan={2} className="py-1 px-3 text-right border-r border-black font-semibold">
+                        Advance Payment Received
+                      </td>
+                      <td className="py-1 px-1 text-center border-r border-black font-mono" />
+                      <td className="py-1 px-1 text-center border-r border-black font-mono" />
+                      <td className="py-1 px-1 text-center border-r border-black" />
+                      <td className="py-1 px-2 text-right border-r border-black font-semibold">
+                        - ₹
+                      </td>
+                      <td className="py-1 px-2 text-right font-mono font-bold text-[10.5px]">
+                        {advanceReceived.toLocaleString('en-IN', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
+                    </tr>
+
+                    <tr className="bill-items-balance border-t border-black font-bold text-[10.5px] bg-slate-50 print:bg-transparent">
+                      <td colSpan={2} className="py-1.5 px-3 text-right border-r border-black">
+                        {netBalanceDue <= 0 ? 'Balance Payable (PAID IN FULL)' : 'Net Balance Due'}
+                      </td>
+                      <td className="py-1.5 px-1 text-center border-r border-black font-mono" />
+                      <td className="py-1.5 px-1 text-center border-r border-black font-mono" />
+                      <td className="py-1.5 px-1 text-center border-r border-black" />
+                      <td className="py-1.5 px-2 text-right border-r border-black">
+                        ₹
+                      </td>
+                      <td className="py-1.5 px-2 text-right font-mono font-black text-[11px]">
+                        {netBalanceDue.toLocaleString('en-IN', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
+                    </tr>
+                  </>
+                )}
               </tbody>
             </table>
           </div>
@@ -1012,7 +1086,11 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
 
             {/* AMOUNT IN WORDS DIRECTLY UNDER HSN SUMMARY */}
             <div className="px-2.5 py-1.5 text-[10px] font-bold text-black border-t border-black">
-              {numberToWordsINR(finalGrandTotal)}
+              {hasAdvanceReceived
+                ? netBalanceDue <= 0
+                  ? 'Balance Payable : Rupees Zero Only (Paid in Full)'
+                  : `Balance Payable : ${numberToWordsINR(netBalanceDue)}`
+                : numberToWordsINR(finalGrandTotal)}
             </div>
           </div>
 

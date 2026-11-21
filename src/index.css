@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --neu-bg: #E9EFEA;
@@ -785,10 +786,18 @@
   #printable-quotation-area .quote-items-table th:nth-child(7),
   #printable-quotation-area .quote-items-table td:nth-child(7) { width: 31mm !important; }
 
-  /* Grand Total Row */
+  /* Grand Total, Advance & Balance Rows */
   #printable-area .bill-items-total,
   #printable-quotation-area .quote-items-total {
     height: 7.5mm !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    border-top: 1px solid #000000 !important;
+  }
+
+  #printable-area .bill-items-advance,
+  #printable-area .bill-items-balance {
+    height: 6mm !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     border-top: 1px solid #000000 !important;

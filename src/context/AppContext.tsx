@@ -373,6 +373,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const savedTheme = localStorage.getItem(`${LOCAL_STORAGE_KEY}_themeMode`);
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        return savedTheme === 'dark';
+      }
+    } catch {}
     return companySettings.themeMode === 'dark';
   });
 
@@ -812,7 +818,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (snapshot.exists()) {
             const data = snapshot.data() as CompanySettings;
             setCompanySettings(data);
-            if (data.themeMode) setIsDarkMode(data.themeMode === 'dark');
+            if (data.themeMode === 'dark' || data.themeMode === 'light') {
+              setIsDarkMode(data.themeMode === 'dark');
+              try {
+                localStorage.setItem(`${LOCAL_STORAGE_KEY}_themeMode`, data.themeMode);
+              } catch {}
+            }
             if (data.themeAccent) setThemeAccent(data.themeAccent);
             if (data.themeStyle) setThemeStyle(data.themeStyle);
           } else {
@@ -838,12 +849,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [user?.uid]);
 
-  // Sync dark mode class on <html>
+  // Sync dark mode class and colorScheme on <html>
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = 'dark';
     } else {
       document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
     }
   }, [isDarkMode]);
 
@@ -885,17 +898,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ]);
 
   const toggleDarkMode = () => {
-    const nextMode = !isDarkMode;
-    setIsDarkMode(nextMode);
-    updateCompanySettings({ themeMode: nextMode ? 'dark' : 'light' });
+    setIsDarkMode((prev) => {
+      const nextMode = !prev;
+      const nextTheme: 'dark' | 'light' = nextMode ? 'dark' : 'light';
+      try {
+        localStorage.setItem(`${LOCAL_STORAGE_KEY}_themeMode`, nextTheme);
+      } catch {}
+      setCompanySettings((prevSettings) => {
+        const updated = { ...prevSettings, themeMode: nextTheme };
+        try {
+          localStorage.setItem(`${LOCAL_STORAGE_KEY}_settings`, JSON.stringify(updated));
+        } catch {}
+        if (user && !(user as any).isDemo) {
+          const cleanPayload = Object.fromEntries(
+            Object.entries({ ...updated, ownerUid: user.uid }).filter(([, v]) => v !== undefined)
+          );
+          setDoc(doc(db, 'companySettings', user.uid), cleanPayload, { merge: true }).catch(() => {});
+        }
+        return updated;
+      });
+      return nextMode;
+    });
   };
 
   const updateCompanySettings = (partial: Partial<CompanySettings>) => {
-    const updated = { ...companySettings, ...partial };
-    setCompanySettings(updated);
-    if (user && !(user as any).isDemo) {
-      setDoc(doc(db, 'companySettings', user.uid), { ...updated, ownerUid: user.uid }).catch(() => {});
-    }
+    setCompanySettings((prev) => {
+      const updated = { ...prev, ...partial };
+      try {
+        localStorage.setItem(`${LOCAL_STORAGE_KEY}_settings`, JSON.stringify(updated));
+        if (updated.themeMode === 'dark' || updated.themeMode === 'light') {
+          localStorage.setItem(`${LOCAL_STORAGE_KEY}_themeMode`, updated.themeMode);
+        }
+      } catch {}
+      if (user && !(user as any).isDemo) {
+        const cleanPayload = Object.fromEntries(
+          Object.entries({ ...updated, ownerUid: user.uid }).filter(([, v]) => v !== undefined)
+        );
+        setDoc(doc(db, 'companySettings', user.uid), cleanPayload, { merge: true }).catch(() => {});
+      }
+      return updated;
+    });
     logAction('Settings', 'Company Profile Updated', 'Settings modified by user');
   };
 

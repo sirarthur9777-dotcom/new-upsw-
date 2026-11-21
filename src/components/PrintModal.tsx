@@ -28,7 +28,17 @@ function numberToWordsINR(num: number): string {
 }
 
 export const PrintModal: React.FC = () => {
-  const { printData, setPrintData, companySettings, customers, convertQuotationToInvoice, addQuotation } = useApp();
+  const {
+    printData,
+    setPrintData,
+    companySettings,
+    customers,
+    invoices,
+    payments,
+    cashInTransactions,
+    convertQuotationToInvoice,
+    addQuotation,
+  } = useApp();
 
   if (!printData) return null;
 
@@ -36,12 +46,29 @@ export const PrintModal: React.FC = () => {
 
   // For Tax Invoice / Bill of Supply, use the dedicated professional 100% matched component
   if (type === 'invoice') {
+    const liveInvoice = (invoices || []).find((inv) => inv.id === payload.id) || payload;
+    const linkedPayments = (payments || []).filter(
+      (p) =>
+        (liveInvoice.id && p.invoiceId === liveInvoice.id) ||
+        (liveInvoice.invoiceNumber && p.invoiceNumber === liveInvoice.invoiceNumber)
+    );
+    const linkedCashIns = (cashInTransactions || []).filter(
+      (tx) =>
+        liveInvoice.id &&
+        tx.invoiceId === liveInvoice.id &&
+        tx.status !== 'Reversed' &&
+        tx.status !== 'Cancelled' &&
+        tx.chequeStatus !== 'Bounced'
+    );
+
     return (
       <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
         <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-slate-900 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-800 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
           <GSTTaxInvoice
-            invoice={payload}
+            invoice={liveInvoice}
             companySettings={companySettings}
+            linkedPayments={linkedPayments}
+            linkedCashIns={linkedCashIns}
             onClose={() => setPrintData(null)}
           />
         </div>

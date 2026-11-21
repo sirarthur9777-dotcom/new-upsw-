@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   FileText,
   Plus,
@@ -16,9 +16,11 @@ import {
   Lock,
   CheckCircle2,
   Truck,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Invoice, InvoiceItem, PaymentMode } from '../../types';
+import { Invoice, InvoiceItem, PaymentMode, Product } from '../../types';
 
 // Helper to clean floating-point artifacts for display (e.g., 15400.00000001 -> 15400)
 const cleanRate = (val: any): string | number => {
@@ -26,6 +28,341 @@ const cleanRate = (val: any): string | number => {
   const num = Number(val);
   if (isNaN(num)) return val;
   return Math.round((num + Number.EPSILON) * 100) / 100;
+};
+
+interface SearchableInventorySelectProps {
+  id: string;
+  products: Product[];
+  selectedItemName: string;
+  onSelect: (productId: string) => void;
+}
+
+const SearchableInventorySelect: React.FC<SearchableInventorySelectProps> = ({
+  id,
+  products,
+  selectedItemName,
+  onSelect,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // Detect currently matched product from the line item name for trigger display
+  const currentSelectedProduct = useMemo(() => {
+    const normalized = (selectedItemName || '').trim().toLowerCase();
+    if (!normalized) return null;
+    return (
+      products.find((p) => {
+        const displayName = `${p.productName || p.name || ''} (${p.make || 'UBSW'})`.toLowerCase();
+        const rawName = (p.productName || p.name || '').toLowerCase();
+        return displayName === normalized || rawName === normalized;
+      }) || null
+    );
+  }, [products, selectedItemName]);
+
+  // Filter & rank products in-memory without any API/database calls
+  const filteredProducts = useMemo(() => {
+    const rawQuery = searchQuery.trim().toLowerCase();
+    if (!rawQuery) return products;
+
+    const tokens = rawQuery.split(/\s+/).filter(Boolean);
+
+    const scored: { product: Product; score: number }[] = [];
+
+    for (const p of products) {
+      const productName = (p.productName || p.name || '').toLowerCase();
+      const make = (p.make || p.brand || '').toLowerCase();
+      const model = (p.model || '').toLowerCase();
+      const category = (p.category || '').toLowerCase();
+      const sku = (p.productId || p.id || '').toLowerCase();
+      const barcode = (p.barcode || '').toLowerCase();
+      const hsn = (p.hsnCode || '').toLowerCase();
+      const specs = (p.specifications || '').toLowerCase();
+      const supplier = (p.supplier || '').toLowerCase();
+
+      const combined = `${productName} ${make} ${model} ${category} ${sku} ${barcode} ${hsn} ${specs} ${supplier}`;
+
+      // All search words must match somewhere in the product's searchable fields
+      const matchesAllTokens = tokens.every((token) => combined.includes(token));
+      if (!matchesAllTokens) continue;
+
+      // Relevance scoring so best matches always appear first
+      let score = 0;
+      if (sku === rawQuery || barcode === rawQuery || productName === rawQuery) score += 1000;
+      else if (sku.startsWith(rawQuery) || barcode.startsWith(rawQuery)) score += 600;
+
+      if (productName.startsWith(rawQuery)) score += 500;
+      else if (productName.includes(rawQuery)) score += 300;
+
+      if (model.startsWith(rawQuery) || make.startsWith(rawQuery)) score += 200;
+      else if (model.includes(rawQuery) || make.includes(rawQuery)) score += 120;
+
+      if (category.includes(rawQuery) || hsn.includes(rawQuery)) score += 80;
+
+      // Token-level prefix boost in product name
+      for (const token of tokens) {
+        if (productName.split(/[\s\-_/()]+/).some((w) => w.startsWith(token))) {
+          score += 50;
+        }
+      }
+
+      scored.push({ product: p, score });
+    }
+
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (a.product.productName || a.product.name || '').localeCompare(
+        b.product.productName || b.product.name || ''
+      );
+    });
+
+    return scored.map((entry) => entry.product);
+  }, [products, searchQuery]);
+
+  // Reset highlight index when filtered results change
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [searchQuery, isOpen]);
+
+  // Focus search input when opening
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 10);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  // Close when clicking/tapping outside
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [isOpen]);
+
+  // Keep keyboard-highlighted item scrolled into view
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    const activeEl = listRef.current.children[highlightedIndex] as HTMLElement | undefined;
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedIndex, isOpen]);
+
+  const handleSelectItem = (product: Product) => {
+    onSelect(product.id);
+    setIsOpen(false);
+    setSearchQuery('');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setIsOpen(true);
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (filteredProducts.length > 0) {
+        setHighlightedIndex((prev) => (prev + 1) % filteredProducts.length);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (filteredProducts.length > 0) {
+        setHighlightedIndex((prev) => (prev - 1 + filteredProducts.length) % filteredProducts.length);
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (filteredProducts.length > 0 && filteredProducts[highlightedIndex]) {
+        handleSelectItem(filteredProducts[highlightedIndex]);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    } else if (e.key === 'Tab') {
+      setIsOpen(false);
+    }
+  };
+
+  const getProductDisplayPrice = (p: Product) =>
+    p.salePrice || Math.round((p.purchasePrice || 0) * (1 + (p.margin ?? 10) / 100));
+
+  return (
+    <div ref={containerRef} className="relative w-full" onKeyDown={handleKeyDown}>
+      {/* Trigger Control matching existing Modern Tax Invoice styling */}
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        title="Choose from Inventory (Auto-fills HSN & Rate)"
+        className={`w-full px-3 py-1.5 rounded-lg bg-[#E1E8E1] dark:bg-[#121A15] border text-xs font-semibold text-left flex items-center justify-between gap-2 shadow-[inset_1px_1px_2.5px_rgba(170,188,173,0.6)] focus:outline-none transition ${
+          isOpen
+            ? 'border-[#25845A] ring-1 ring-[#25845A]/30'
+            : 'border-transparent focus:border-[#25845A]'
+        }`}
+      >
+        <span className="truncate text-[#26372D] dark:text-[#E5ECE7]">
+          {currentSelectedProduct
+            ? `[${currentSelectedProduct.category}] ${currentSelectedProduct.productName || currentSelectedProduct.name} (${currentSelectedProduct.make || 'UBSW'}) • ₹${getProductDisplayPrice(currentSelectedProduct).toLocaleString('en-IN')}`
+            : '-- Choose from Inventory (Auto-fills HSN & Rate) --'}
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-[#68786E] flex-shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-[#25845A]' : ''
+          }`}
+        />
+      </button>
+
+      {/* Searchable Dropdown Panel */}
+      {isOpen && (
+        <div
+          className="absolute left-0 right-0 mt-1.5 z-50 rounded-xl bg-white dark:bg-[#18241C] border border-[#D9E2DA] dark:border-[#273B2E] shadow-[0_12px_28px_rgba(36,55,45,0.16)] overflow-hidden"
+          role="dialog"
+          aria-label="Search Inventory Items"
+        >
+          {/* Real-Time Search Bar */}
+          <div className="p-2 border-b border-[#D9E2DA] dark:border-[#273B2E] bg-[#F1F5F1] dark:bg-[#121A15]">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-[#25845A] absolute left-2.5 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search item, category, brand, SKU, HSN..."
+                aria-label="Search inventory products"
+                className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-[#1B2720] text-[#24372D] dark:text-white border border-[#D9E2DA] dark:border-[#2C4234] focus:border-[#25845A] focus:outline-none text-xs font-medium placeholder-[#87938B]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  title="Clear search"
+                  className="absolute right-2 p-0.5 rounded-full text-[#87938B] hover:text-[#24372D] dark:hover:text-white hover:bg-[#E9EFEA] dark:hover:bg-[#223328] transition"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Filtered Results List */}
+          <ul
+            ref={listRef}
+            role="listbox"
+            className="max-h-60 overflow-y-auto divide-y divide-[#F1F5F1] dark:divide-[#223328]"
+          >
+            {filteredProducts.length === 0 ? (
+              <li className="px-4 py-6 text-center text-xs text-[#68786E] dark:text-[#8E9F95]">
+                <p className="font-semibold text-[#24372D] dark:text-[#E5ECE7]">No matching items found.</p>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    className="mt-1.5 text-[11px] font-bold text-[#25845A] hover:underline"
+                  >
+                    Clear search to show all {products.length} items
+                  </button>
+                )}
+              </li>
+            ) : (
+              filteredProducts.map((p, optionIdx) => {
+                const isHighlighted = optionIdx === highlightedIndex;
+                const isSelected = currentSelectedProduct?.id === p.id;
+                const displayPrice = getProductDisplayPrice(p);
+
+                return (
+                  <li
+                    key={p.id}
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setHighlightedIndex(optionIdx)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectItem(p)}
+                    className={`px-3 py-2 cursor-pointer flex items-center justify-between gap-2 text-xs transition-colors ${
+                      isHighlighted
+                        ? 'bg-[#DCEBE0] dark:bg-[#25845A]/25 text-[#24372D] dark:text-white'
+                        : isSelected
+                        ? 'bg-[#F1F5F1] dark:bg-[#1E2E24] text-[#24372D] dark:text-white'
+                        : 'text-[#24372D] dark:text-[#E5ECE7] hover:bg-[#F8FAF8] dark:hover:bg-[#1E2E24]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-1.5 py-0.5 rounded bg-[#25845A]/12 text-[#25845A] dark:text-[#38B57D] font-bold text-[10px] shrink-0">
+                          {p.category}
+                        </span>
+                        <span className="font-bold truncate">
+                          {p.productName || p.name}
+                        </span>
+                        {p.make && (
+                          <span className="text-[11px] text-[#68786E] dark:text-[#8E9F95] shrink-0">
+                            ({p.make})
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-[#68786E] dark:text-[#8E9F95] mt-0.5 font-mono">
+                        <span>HSN: {p.hsnCode || '8541'}</span>
+                        <span>•</span>
+                        <span>SKU: {p.productId || p.id}</span>
+                        {p.model && (
+                          <>
+                            <span>•</span>
+                            <span className="font-sans truncate">{p.model}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <div className="font-mono font-bold text-[#25845A] dark:text-[#38B57D]">
+                          ₹{displayPrice.toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-[10px] text-[#87938B]">
+                          Stock: {p.stock ?? 0} {p.unit || 'Nos'}
+                        </div>
+                      </div>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#25845A]" />}
+                    </div>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export const BillingView: React.FC = () => {
@@ -979,38 +1316,28 @@ export const BillingView: React.FC = () => {
                         className="p-4 sm:p-5 bg-[#E1E8E1]/40 dark:bg-[#141E17]/60 rounded-2xl border border-white/60 dark:border-white/5 space-y-4 shadow-sm transition hover:border-[#25845A]/40"
                       >
                         {/* SKU Quick Select Bar */}
-                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#D8E3DA] dark:border-[#223328]">
-                          <div className="flex items-center gap-2 flex-shrink-0">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-[#D8E3DA] dark:border-[#223328]">
+                          <div className="flex items-center gap-2 flex-shrink-0 order-1">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#25845A]/15 text-[#25845A] dark:text-[#38B57D] font-bold text-xs uppercase tracking-wider border border-[#25845A]/25">
                               <Layers className="w-3.5 h-3.5 text-[#25845A]" />
                               <span>ITEM #{idx + 1}</span>
                             </span>
                           </div>
 
-                          <div className="flex-1 min-w-[200px]">
-                            <select
+                          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-[200px] order-3 sm:order-2">
+                            <SearchableInventorySelect
                               id={`item-inventory-select-${idx}`}
-                              className="w-full px-3 py-1.5 rounded-lg bg-[#E1E8E1] dark:bg-[#121A15] border border-transparent focus:border-[#25845A] text-xs font-semibold text-[#26372D] dark:text-[#E5ECE7] shadow-[inset_1px_1px_2.5px_rgba(170,188,173,0.6)] focus:outline-none"
-                              onChange={(e) => handleSelectProductForItem(item.id, e.target.value)}
-                              defaultValue=""
-                              title="Choose from Inventory (Auto-fills HSN & Rate)"
-                            >
-                              <option value="" disabled>
-                                -- Choose from Inventory (Auto-fills HSN & Rate) --
-                              </option>
-                              {products.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  [{p.category}] {p.productName || p.name} ({p.make}) • HSN: {p.hsnCode || '8541'} • ₹{p.salePrice?.toLocaleString('en-IN')}
-                                </option>
-                              ))}
-                            </select>
+                              products={products}
+                              selectedItemName={item.name}
+                              onSelect={(productId) => handleSelectProductForItem(item.id, productId)}
+                            />
                           </div>
 
                           <button
                             type="button"
                             id={`remove-item-btn-${idx}`}
                             onClick={() => handleRemoveItem(item.id)}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-500 transition whitespace-nowrap flex-shrink-0 cursor-pointer p-1"
+                            className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-500 transition whitespace-nowrap flex-shrink-0 cursor-pointer p-1 order-2 sm:order-3"
                             title="Delete this item"
                           >
                             <Trash2 className="w-3.5 h-3.5 text-rose-500" />

@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
               className={`w-full flex items-center justify-center p-2.5 rounded-xl text-xs font-semibold transition-all relative group ${
                 isPurchaseActive
                   ? 'bg-[#DCEBE0] dark:bg-[#1D2B22] text-[#25845A] dark:text-[#2DA16E] border-l-4 border-[#25845A]'
-                  : 'text-[#68786E] dark:text-[#8E9F94] hover:text-[#24372D] hover:bg-[#E9EFEA]'
+                  : 'text-[#68786E] dark:text-[#8E9F94] hover:text-[#24372D] dark:hover:text-[#E6EEE8] hover:bg-[#E9EFEA] dark:hover:bg-[#1C2820]'
               }`}
               title="Purchase Management"
             >
@@ -223,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group ${
                   isPurchaseActive
-                    ? 'bg-[#DCEBE0] dark:bg-[#1D2B22] text-[#25845A] dark:text-[#2DA16E] border-l-4 border-[#25845A] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.06),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)]'
+                    ? 'bg-[#DCEBE0] dark:bg-[#1D2B22] text-[#25845A] dark:text-[#2DA16E] border-l-4 border-[#25845A] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.06),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] dark:shadow-[inset_1.5px_1.5px_3.5px_rgba(0,0,0,0.35)]'
                     : 'text-[#68786E] dark:text-[#8E9F94] hover:text-[#24372D] dark:hover:text-[#E6EEE8] hover:bg-[#E9EFEA] dark:hover:bg-[#1C2820]'
                 }`}
               >
@@ -306,8 +306,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
       <div className="p-3 border-t border-[#D9E2DA] dark:border-[#223328] space-y-2 bg-[#F1F5F1] dark:bg-[#152019]">
         {/* Dark/Light toggle */}
         <button
+          type="button"
           onClick={toggleDarkMode}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] hover:bg-[#F8FAF8] text-xs text-[#24372D] dark:text-[#E6EEE8] transition"
+          aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.3)] hover:bg-[#F8FAF8] dark:hover:bg-[#223328] text-xs text-[#24372D] dark:text-[#E6EEE8] transition cursor-pointer"
         >
           <div className="flex items-center gap-2">
             {isDarkMode ? <Sun className="w-4 h-4 text-[#D99A18]" /> : <Moon className="w-4 h-4 text-[#25845A]" />}

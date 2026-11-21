@@ -491,7 +491,7 @@ export const SettingsView: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleDarkMode}
-                className="px-4 py-2.5 rounded-xl bg-[#E9EEE9] dark:bg-[#151D18] font-bold flex items-center gap-2 text-[#26372D] dark:text-[#E5ECE7] transition shadow-[3px_3px_8px_rgba(175,188,177,0.45),-3px_-3px_8px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.4),-2px_-2px_5px_rgba(255,255,255,0.04)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70"
+                className="px-4 py-2.5 rounded-xl bg-[#E9EEE9] dark:bg-[#151D18] hover:bg-[#dfe6e0] dark:hover:bg-[#223328] font-bold flex items-center gap-2 text-[#26372D] dark:text-[#E5ECE7] transition shadow-[3px_3px_8px_rgba(175,188,177,0.45),-3px_-3px_8px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_6px_rgba(0,0,0,0.4),-2px_-2px_5px_rgba(255,255,255,0.04)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70 cursor-pointer"
               >
                 {isDarkMode ? <Moon className="w-4 h-4 text-[#25845A]" /> : <Sun className="w-4 h-4 text-[#25845A]" />}
                 <span>Current Mode: {isDarkMode ? 'Dark Mode' : 'Light Mode (Soft Neumorphic)'}</span>
