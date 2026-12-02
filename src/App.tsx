@@ -26,6 +26,7 @@ import { SettingsView } from './components/settings/SettingsView';
 import { AccountingView } from './components/accounting/AccountingView';
 import { GeminiChatModal } from './components/ai/GeminiChatModal';
 import { GeminiLiveVoiceModal } from './components/ai/GeminiLiveVoiceModal';
+
 const AppContent: React.FC = () => {
   const {
     activeTab,
@@ -40,18 +41,16 @@ const AppContent: React.FC = () => {
     setIsVoiceLiveActive,
   } = useApp();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // 1. Initial Auth Loading State
   if (authLoading) {
     return <AuthLoadingSplash />;
   }
 
-  // 2. Unauthenticated Gatekeeper Guard: Redirect to Auth Screen
   if (!user) {
     return <AuthScreen />;
   }
 
-  // 3. Authenticated App Experience
   const renderActiveView = () => {
     switch (activeTab) {
       case 'dashboard':
@@ -91,18 +90,26 @@ const AppContent: React.FC = () => {
 
   return (
     <div className={isDarkMode ? 'dark' : ''}>
-      <div className="min-h-screen bg-[#E9EFEA] dark:bg-[#121B15] text-[#24372D] dark:text-[#E6EEE8] transition-colors duration-200 font-sans selection:bg-[#25845A]/25 selection:text-[#25845A]">
-        {/* Persistent Navigation */}
-        <Sidebar collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
-        <Navbar sidebarCollapsed={sidebarCollapsed} />
+      <div className="min-h-screen w-full overflow-x-hidden glass-atmosphere text-[#20283A] dark:text-[#F2F4FA] transition-colors duration-200 selection:bg-[#6575D8]/20 selection:text-[#5262C4] dark:selection:text-[#929FFF]">
+        {/* Persistent Translucent Navigation */}
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          setMobileOpen={setMobileNavOpen}
+        />
+        <Navbar
+          sidebarCollapsed={sidebarCollapsed}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+        />
 
-        {/* Main View Area */}
+        {/* Main Content Workspace */}
         <main
-          className={`pt-20 px-4 sm:px-6 lg:px-8 pb-16 transition-all duration-300 no-print print:hidden ${
-            sidebarCollapsed ? 'ml-20' : 'ml-64'
+          className={`pt-20 px-3 sm:px-5 lg:px-8 pb-16 transition-[margin] duration-200 no-print print:hidden ml-0 min-w-0 ${
+            sidebarCollapsed ? 'lg:ml-[76px]' : 'lg:ml-64'
           }`}
         >
-          <div className="max-w-7xl mx-auto">{renderActiveView()}</div>
+          <div className="max-w-[1400px] mx-auto min-w-0">{renderActiveView()}</div>
         </main>
 
         {/* Global Modals */}
@@ -118,7 +125,7 @@ const AppContent: React.FC = () => {
           onOpenLiveVoice={() => setIsVoiceLiveActive(true)}
         />
 
-        {/* Gemini Live Voice Modal (gemini-3.1-flash-live-preview) */}
+        {/* Gemini Live Voice Modal */}
         <GeminiLiveVoiceModal
           isOpen={isVoiceLiveActive}
           onClose={() => setIsVoiceLiveActive(false)}

@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  X,
   ShoppingCart,
   Plus,
   Trash2,
   Building2,
-  Calendar,
   CreditCard,
-  Truck,
-  FileText,
   AlertCircle,
   CheckCircle2,
   Package,
-  ArrowRight,
   UserPlus,
-  Percent,
-  Hash,
-  DollarSign
 } from 'lucide-react';
 import { useApp, formatINR } from '../../context/AppContext';
-import { Purchase, PurchaseItem, Distributor, Product } from '../../types';
+import { Purchase, PurchaseItem } from '../../types';
 import { DistributorModal } from './DistributorModal';
+import {
+  Modal,
+  corpSubtleClass,
+  corpInputClass,
+  corpSelectClass,
+  corpLabelClass,
+  corpPrimaryBtnClass,
+  corpSecondaryBtnClass,
+  corpTableWrapClass,
+  corpTableHeadClass,
+  corpTableRowClass,
+} from '../ui';
 
 interface PurchaseModalProps {
   isOpen: boolean;
@@ -42,17 +46,16 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     addDistributor,
   } = useApp();
 
-  // Distributor selection
   const [distributorId, setDistributorId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().split('T')[0]);
+  const [purchaseDate, setPurchaseDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
   const [dueDate, setDueDate] = useState('');
   const [paymentTerms, setPaymentTerms] = useState('Net 30');
 
-  // Items
   const [items, setItems] = useState<PurchaseItem[]>([]);
 
-  // Charges & Shipping
   const [shippingCharges, setShippingCharges] = useState<number>(0);
   const [roundOff, setRoundOff] = useState<number>(0);
   const [notes, setNotes] = useState('');
@@ -60,46 +63,52 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [dispatchLocation, setDispatchLocation] = useState('');
 
-  // Payment
-  const [paymentStatus, setPaymentStatus] = useState<'Paid' | 'Partial' | 'Unpaid'>('Unpaid');
+  const [paymentStatus, setPaymentStatus] = useState<
+    'Paid' | 'Partial' | 'Unpaid'
+  >('Unpaid');
   const [paidAmount, setPaidAmount] = useState<number>(0);
   const [paymentMode, setPaymentMode] = useState<
     'Cash' | 'Bank Transfer' | 'Cheque' | 'UPI' | 'RTGS' | 'Credit'
   >('Bank Transfer');
   const [paymentReference, setPaymentReference] = useState('');
 
-  // Receiving Status
-  const [status, setStatus] = useState<'Ordered' | 'Partial' | 'Received' | 'Pending' | 'Cancelled'>('Received');
+  const [status, setStatus] = useState<
+    'Ordered' | 'Partial' | 'Received' | 'Pending' | 'Cancelled'
+  >('Received');
 
-  // Sub-modal for creating quick distributor
   const [distributorModalOpen, setDistributorModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Selected distributor object
   const selectedDistributor = useMemo(() => {
     return distributors.find((d) => d.id === distributorId) || null;
   }, [distributors, distributorId]);
 
-  // Is intra-state tax (CGST+SGST) or inter-state (IGST)?
   const isIntraState = useMemo(() => {
     if (!selectedDistributor) return true;
-    const companyState = (companySettings.state || 'Uttar Pradesh').trim().toLowerCase();
-    const vendorState = (selectedDistributor.state || 'Uttar Pradesh').trim().toLowerCase();
+    const companyState = (companySettings.state || 'Uttar Pradesh')
+      .trim()
+      .toLowerCase();
+    const vendorState = (selectedDistributor.state || 'Uttar Pradesh')
+      .trim()
+      .toLowerCase();
     return companyState === vendorState;
   }, [companySettings.state, selectedDistributor]);
 
-  // Reset or initialize on open
   useEffect(() => {
     if (!isOpen) return;
 
     if (initialData) {
       setDistributorId(initialData.distributorId || '');
       setInvoiceNumber(initialData.invoiceNumber || '');
-      setPurchaseDate(initialData.purchaseDate || new Date().toISOString().split('T')[0]);
+      setPurchaseDate(
+        initialData.purchaseDate || new Date().toISOString().split('T')[0]
+      );
       setDueDate(initialData.dueDate || '');
       setPaymentTerms(initialData.paymentTerms || 'Net 30');
-      setItems(initialData.items ? JSON.parse(JSON.stringify(initialData.items)) : []);
+      setItems(
+        initialData.items ? JSON.parse(JSON.stringify(initialData.items)) : []
+      );
       setShippingCharges(Number(initialData.shippingCharges) || 0);
       setRoundOff(Number(initialData.roundOff) || 0);
       setNotes(initialData.notes || '');
@@ -129,7 +138,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       setPaymentReference('');
       setStatus('Received');
 
-      // Initialize with 1 empty item line if active products exist
       const activeProducts = products.filter((p) => p.status === 'Active');
       if (activeProducts.length > 0) {
         const firstProd = activeProducts[0];
@@ -170,7 +178,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     setError(null);
   }, [isOpen, initialData, products]);
 
-  // Recalculate item financials whenever unitPrice, quantity, discount, gstRate changes
   const calculateItemRow = (
     item: PurchaseItem,
     field: keyof PurchaseItem,
@@ -178,7 +185,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   ): PurchaseItem => {
     const updated: any = { ...item, [field]: value };
 
-    // If product selection changed, populate product defaults
     if (field === 'productId') {
       const prod = products.find((p) => p.id === value);
       if (prod) {
@@ -220,7 +226,11 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     return updated;
   };
 
-  const handleItemChange = (index: number, field: keyof PurchaseItem, value: any) => {
+  const handleItemChange = (
+    index: number,
+    field: keyof PurchaseItem,
+    value: any
+  ) => {
     setItems((prev) => {
       const copy = [...prev];
       copy[index] = calculateItemRow(copy[index], field, value);
@@ -268,16 +278,34 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Financial Totals Summary
   const totals = useMemo(() => {
-    const subtotal = items.reduce((sum, item) => sum + (Number(item.taxableAmount) || 0), 0);
-    const totalCGST = items.reduce((sum, item) => sum + (Number(item.cgstAmount) || 0), 0);
-    const totalSGST = items.reduce((sum, item) => sum + (Number(item.sgstAmount) || 0), 0);
-    const totalIGST = items.reduce((sum, item) => sum + (Number(item.igstAmount) || 0), 0);
+    const subtotal = items.reduce(
+      (sum, item) => sum + (Number(item.taxableAmount) || 0),
+      0
+    );
+    const totalCGST = items.reduce(
+      (sum, item) => sum + (Number(item.cgstAmount) || 0),
+      0
+    );
+    const totalSGST = items.reduce(
+      (sum, item) => sum + (Number(item.sgstAmount) || 0),
+      0
+    );
+    const totalIGST = items.reduce(
+      (sum, item) => sum + (Number(item.igstAmount) || 0),
+      0
+    );
     const totalTax = totalCGST + totalSGST + totalIGST;
-    const totalDiscount = items.reduce((sum, item) => sum + (Number(item.discountAmount) || 0), 0);
+    const totalDiscount = items.reduce(
+      (sum, item) => sum + (Number(item.discountAmount) || 0),
+      0
+    );
 
-    const calculatedGrand = subtotal + totalTax + Number(shippingCharges || 0) + Number(roundOff || 0);
+    const calculatedGrand =
+      subtotal +
+      totalTax +
+      Number(shippingCharges || 0) +
+      Number(roundOff || 0);
     const due = Math.max(0, calculatedGrand - Number(paidAmount || 0));
 
     return {
@@ -292,7 +320,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     };
   }, [items, shippingCharges, roundOff, paidAmount]);
 
-  // Sync payment status when paidAmount changes
   const handlePaidAmountChange = (amt: number) => {
     setPaidAmount(amt);
     if (amt >= totals.grandTotal && totals.grandTotal > 0) {
@@ -320,7 +347,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         return;
       }
       if (item.orderedQuantity <= 0) {
-        setError(`Quantity for ${item.productName || 'item'} must be greater than 0`);
+        setError(
+          `Quantity for ${item.productName || 'item'} must be greater than 0`
+        );
         return;
       }
     }
@@ -329,7 +358,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     setError(null);
 
     const purchasePayload: Omit<Purchase, 'id' | 'createdAt'> = {
-      purchaseOrderNumber: initialData?.purchaseOrderNumber || `PO-${Date.now().toString().slice(-6)}`,
+      purchaseOrderNumber:
+        initialData?.purchaseOrderNumber || `PO-${Date.now().toString().slice(-6)}`,
       invoiceNumber: invoiceNumber.trim(),
       distributorId,
       distributorName: selectedDistributor?.companyName || 'Supplier',
@@ -373,92 +403,121 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-      <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 my-4 overflow-hidden flex flex-col max-h-[95vh]">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <ShoppingCart className="w-5 h-5" />
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={
+          initialData
+            ? `Edit Purchase Bill (${initialData.id})`
+            : 'New Product Purchase & GRN'
+        }
+        subtitle="Inward stock receiving & vendor billing directly linked to single-source Inventory"
+        maxWidthClass="max-w-5xl"
+        footer={
+          <div className="w-full flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#748096] dark:text-[#A2ABC0]">
+              <CheckCircle2 className="w-4 h-4 text-[#278269] dark:text-[#70C6B8]" />
+              <span>Single-Source Inventory Integration Active</span>
             </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                {initialData ? `Edit Purchase Bill (${initialData.id})` : 'New Product Purchase & GRN'}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Inward stock receiving & vendor billing directly linked to single-source Inventory
-              </p>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className={corpSecondaryBtnClass}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="purchase-modal-form"
+                disabled={isSubmitting}
+                className={corpPrimaryBtnClass}
+              >
+                <ShoppingCart className="w-4 h-4" />
+                <span>
+                  {isSubmitting
+                    ? 'Saving...'
+                    : initialData
+                    ? 'Update Purchase & Stock'
+                    : 'Save Purchase & Inward Stock'}
+                </span>
+              </button>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Scrollable Form Content */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+        }
+      >
+        <form
+          id="purchase-modal-form"
+          onSubmit={handleSubmit}
+          className="space-y-5 text-xs"
+        >
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex items-center gap-3 text-xs text-red-600 dark:text-red-400 font-medium">
+            <div className="p-3 rounded-xl bg-[#D14D58]/10 border border-[#D14D58]/25 flex items-center gap-2.5 text-xs text-[#C43E4A] dark:text-[#F07882] font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Section 1: Distributor & Bill References */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 space-y-4">
+          {/* Section 1: Distributor & References */}
+          <div className={`${corpSubtleClass} p-4 space-y-4`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] uppercase tracking-wider flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
                 <span>1. Distributor & Inward Document References</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setDistributorModalOpen(true)}
-                className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#5262C4] dark:text-[#929FFF] hover:underline cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>+ Add New Vendor</span>
+                <span>Add New Vendor</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Distributor / Supplier <span className="text-red-500">*</span>
-                </label>
+                <label className={corpLabelClass}>Distributor / Supplier *</label>
                 <select
                   required
                   value={distributorId}
                   onChange={(e) => setDistributorId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+                  className={corpSelectClass}
                 >
                   <option value="">-- Choose Distributor --</option>
                   {distributors.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.companyName} ({d.city || 'UP'} {d.gstNumber ? `• ${d.gstNumber}` : ''})
+                      {d.companyName} ({d.city || 'UP'}{' '}
+                      {d.gstNumber ? `• ${d.gstNumber}` : ''})
                     </option>
                   ))}
                 </select>
                 {selectedDistributor && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-                    <span>GSTIN: {selectedDistributor.gstNumber || 'Unregistered'}</span>
+                  <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] mt-1 flex items-center gap-1.5">
+                    <span>
+                      GSTIN: {selectedDistributor.gstNumber || 'Unregistered'}
+                    </span>
                     <span>•</span>
-                    <span className={isIntraState ? 'text-emerald-600' : 'text-blue-600'}>
-                      {isIntraState ? 'Intra-State (CGST+SGST)' : 'Inter-State (IGST)'}
+                    <span
+                      className={
+                        isIntraState
+                          ? 'text-[#278269] dark:text-[#70C6B8]'
+                          : 'text-[#5262C4] dark:text-[#929FFF]'
+                      }
+                    >
+                      {isIntraState
+                        ? 'Intra-State (CGST+SGST)'
+                        : 'Inter-State (IGST)'}
                     </span>
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Vendor Invoice / Bill No <span className="text-red-500">*</span>
+                <label className={corpLabelClass}>
+                  Vendor Invoice / Bill No *
                 </label>
                 <input
                   type="text"
@@ -466,33 +525,29 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
                   placeholder="e.g. WE-2026-9812"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-mono uppercase focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={`${corpInputClass} font-mono uppercase`}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Bill / Purchase Date <span className="text-red-500">*</span>
-                </label>
+                <label className={corpLabelClass}>Bill / Purchase Date *</label>
                 <input
                   type="date"
                   required
                   value={purchaseDate}
                   onChange={(e) => setPurchaseDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpInputClass}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Terms
-                </label>
+                <label className={corpLabelClass}>Payment Terms</label>
                 <select
                   value={paymentTerms}
                   onChange={(e) => setPaymentTerms(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpSelectClass}
                 >
                   <option value="Immediate">Immediate / Advance</option>
                   <option value="Net 7">Net 7 Days</option>
@@ -504,38 +559,32 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Due Date
-                </label>
+                <label className={corpLabelClass}>Payment Due Date</label>
                 <input
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpInputClass}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  E-Waybill / LR No
-                </label>
+                <label className={corpLabelClass}>E-Waybill / LR No</label>
                 <input
                   type="text"
                   value={waybillNumber}
                   onChange={(e) => setWaybillNumber(e.target.value)}
                   placeholder="e.g. 541298412091"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpInputClass}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Receiving Status
-                </label>
+                <label className={corpLabelClass}>Receiving Status</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpSelectClass}
                 >
                   <option value="Received">Goods Fully Received (GRN)</option>
                   <option value="Partial">Partial Stock Received</option>
@@ -546,115 +595,127 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
             </div>
           </div>
 
-          {/* Section 2: Products & Line Items (SINGLE SOURCE OF TRUTH INVENTORY) */}
+          {/* Section 2: Line Items */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  <Package className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span>2. Purchased Items & Stock Inward (Linked to Inventory)</span>
+                <h3 className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] uppercase tracking-wider flex items-center gap-2">
+                  <Package className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                  <span>2. Purchased Items & Stock Inward</span>
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Received quantities automatically add to existing inventory stock on saving
+                <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                  Received quantities automatically add to inventory stock on saving
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleAddItem}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs"
+                className={corpPrimaryBtnClass}
               >
-                <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                <span>+ Add Product Line</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Product Line</span>
               </button>
             </div>
 
-            {/* Line items table */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+            <div className={corpTableWrapClass}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+                  <thead className={corpTableHeadClass}>
                     <tr>
                       <th className="p-3 min-w-[220px]">Product / Equipment</th>
                       <th className="p-3 w-20 text-center">HSN</th>
                       <th className="p-3 w-24 text-right">Qty Ordered</th>
-                      <th className="p-3 w-24 text-right bg-blue-50/60 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300">
-                        Qty Inward
-                      </th>
+                      <th className="p-3 w-24 text-right">Qty Inward</th>
                       <th className="p-3 w-28 text-right">Unit Rate (₹)</th>
                       <th className="p-3 w-20 text-right">Disc %</th>
-                      <th className="p-3 w-24 text-right">Taxable (₹)</th>
+                      <th className="p-3 w-24 text-right">Taxable</th>
                       <th className="p-3 w-20 text-right">GST %</th>
-                      <th className="p-3 w-28 text-right">Line Total (₹)</th>
-                      <th className="p-3 w-12 text-center"></th>
+                      <th className="p-3 w-28 text-right">Line Total</th>
+                      <th className="p-3 w-10 text-center"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+                  <tbody>
                     {items.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="p-8 text-center text-slate-400">
-                          No items added yet. Click "+ Add Product Line" above.
+                        <td
+                          colSpan={10}
+                          className="p-8 text-center text-[#748096] dark:text-[#A2ABC0]"
+                        >
+                          No items added yet. Click Add Product Line above.
                         </td>
                       </tr>
                     ) : (
                       items.map((item, idx) => {
-                        const selectedProd = products.find((p) => p.id === item.productId);
+                        const selectedProd = products.find(
+                          (p) => p.id === item.productId
+                        );
                         return (
-                          <tr key={item.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                            {/* Product Selector */}
+                          <tr key={item.id || idx} className={corpTableRowClass}>
                             <td className="p-2.5">
                               <select
                                 value={item.productId}
-                                onChange={(e) => handleItemChange(idx, 'productId', e.target.value)}
-                                className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                                onChange={(e) =>
+                                  handleItemChange(
+                                    idx,
+                                    'productId',
+                                    e.target.value
+                                  )
+                                }
+                                className={`${corpSelectClass} !py-1.5 text-xs`}
                               >
                                 {products.map((p) => (
                                   <option key={p.id} value={p.id}>
-                                    {p.name} [{p.category}] - Stock: {p.currentStock} {p.unit}
+                                    {p.name} [{p.category}] - Stock:{' '}
+                                    {p.currentStock} {p.unit}
                                   </option>
                                 ))}
                               </select>
                               {selectedProd && (
-                                <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-2">
-                                  <span>Make: {selectedProd.make || '-'}</span>
-                                  <span>•</span>
-                                  <span>Stock: {selectedProd.currentStock} {selectedProd.unit}</span>
+                                <div className="text-[10px] text-[#748096] dark:text-[#A2ABC0] mt-1">
+                                  Make: {selectedProd.make || '-'} • Stock:{' '}
+                                  {selectedProd.currentStock}{' '}
+                                  {selectedProd.unit}
                                 </div>
                               )}
                             </td>
 
-                            {/* HSN */}
-                            <td className="p-2.5 text-center font-mono text-[11px] text-slate-500">
+                            <td className="p-2.5 text-center font-mono text-[11px] text-[#748096] dark:text-[#A2ABC0]">
                               {item.hsnCode || '85414300'}
                             </td>
 
-                            {/* Ordered Qty */}
                             <td className="p-2.5">
                               <input
                                 type="number"
                                 min={1}
                                 value={item.orderedQuantity}
                                 onChange={(e) =>
-                                  handleItemChange(idx, 'orderedQuantity', parseFloat(e.target.value) || 0)
+                                  handleItemChange(
+                                    idx,
+                                    'orderedQuantity',
+                                    parseFloat(e.target.value) || 0
+                                  )
                                 }
-                                className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right text-xs font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                                className={`${corpInputClass} !py-1 text-right text-xs font-semibold tabular-nums`}
                               />
                             </td>
 
-                            {/* Received Qty (GRN Inward) */}
-                            <td className="p-2.5 bg-blue-50/40 dark:bg-blue-950/20">
+                            <td className="p-2.5">
                               <input
                                 type="number"
                                 min={0}
                                 max={item.orderedQuantity}
                                 value={item.receivedQuantity}
                                 onChange={(e) =>
-                                  handleItemChange(idx, 'receivedQuantity', parseFloat(e.target.value) || 0)
+                                  handleItemChange(
+                                    idx,
+                                    'receivedQuantity',
+                                    parseFloat(e.target.value) || 0
+                                  )
                                 }
-                                className="w-full px-2 py-1 bg-white dark:bg-slate-800 border border-blue-300 dark:border-blue-700 rounded-lg text-right text-xs font-bold text-blue-600 dark:text-blue-400 focus:ring-2 focus:ring-blue-500 outline-none"
+                                className={`${corpInputClass} !py-1 text-right text-xs font-semibold text-[#5262C4] dark:text-[#929FFF] tabular-nums`}
                               />
                             </td>
 
-                            {/* Unit Rate */}
                             <td className="p-2.5">
                               <input
                                 type="number"
@@ -662,13 +723,16 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 min={0}
                                 value={item.unitPrice}
                                 onChange={(e) =>
-                                  handleItemChange(idx, 'unitPrice', parseFloat(e.target.value) || 0)
+                                  handleItemChange(
+                                    idx,
+                                    'unitPrice',
+                                    parseFloat(e.target.value) || 0
+                                  )
                                 }
-                                className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                                className={`${corpInputClass} !py-1 text-right text-xs font-semibold tabular-nums`}
                               />
                             </td>
 
-                            {/* Disc % */}
                             <td className="p-2.5">
                               <input
                                 type="number"
@@ -677,25 +741,35 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 max={100}
                                 value={item.discountPercent || 0}
                                 onChange={(e) =>
-                                  handleItemChange(idx, 'discountPercent', parseFloat(e.target.value) || 0)
+                                  handleItemChange(
+                                    idx,
+                                    'discountPercent',
+                                    parseFloat(e.target.value) || 0
+                                  )
                                 }
-                                className="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                                className={`${corpInputClass} !py-1 text-right text-xs tabular-nums`}
                               />
                             </td>
 
-                            {/* Taxable Amt */}
-                            <td className="p-2.5 text-right font-medium">
-                              ₹{(item.taxableAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <td className="p-2.5 text-right font-medium tabular-nums">
+                              ₹
+                              {(item.taxableAmount || 0).toLocaleString(
+                                'en-IN',
+                                { minimumFractionDigits: 2 }
+                              )}
                             </td>
 
-                            {/* GST % */}
                             <td className="p-2.5">
                               <select
                                 value={item.gstRate}
                                 onChange={(e) =>
-                                  handleItemChange(idx, 'gstRate', parseFloat(e.target.value) || 0)
+                                  handleItemChange(
+                                    idx,
+                                    'gstRate',
+                                    parseFloat(e.target.value) || 0
+                                  )
                                 }
-                                className="w-full px-1.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                                className={`${corpSelectClass} !py-1 !px-1.5 text-right text-xs`}
                               >
                                 <option value={0}>0%</option>
                                 <option value={5}>5%</option>
@@ -705,17 +779,18 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                               </select>
                             </td>
 
-                            {/* Line Total */}
-                            <td className="p-2.5 text-right font-bold text-slate-900 dark:text-white">
-                              ₹{(item.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <td className="p-2.5 text-right font-semibold tabular-nums">
+                              ₹
+                              {(item.totalAmount || 0).toLocaleString('en-IN', {
+                                minimumFractionDigits: 2,
+                              })}
                             </td>
 
-                            {/* Delete */}
                             <td className="p-2.5 text-center">
                               <button
                                 type="button"
                                 onClick={() => handleRemoveItem(idx)}
-                                className="p-1 rounded-md text-slate-400 hover:text-red-500 transition"
+                                className="p-1.5 rounded-lg text-[#748096] dark:text-[#A2ABC0] hover:text-[#C43E4A] dark:hover:text-[#F07882] hover:bg-[#D14D58]/10 transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -730,131 +805,137 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
             </div>
           </div>
 
-          {/* Section 3: Summary, Tax Breakup & Freight */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left side: Delivery notes, dispatch location */}
-            <div className="space-y-4">
+          {/* Section 3: Summary & Delivery */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="space-y-3.5">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Dispatch & Delivery Notes
-                </label>
+                <label className={corpLabelClass}>Dispatch & Delivery Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Received in 2 pallets at warehouse, panel barcodes verified, zero transit damages."
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  placeholder="e.g. Received in 2 pallets at warehouse, barcodes verified."
+                  className={corpInputClass}
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Vehicle / Truck No
-                  </label>
+                  <label className={corpLabelClass}>Vehicle / Truck No</label>
                   <input
                     type="text"
                     value={vehicleNumber}
-                    onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      setVehicleNumber(e.target.value.toUpperCase())
+                    }
                     placeholder="UP 62 AB 1234"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-blue-500 outline-none uppercase"
+                    className={`${corpInputClass} font-mono uppercase`}
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Dispatch Location
-                  </label>
+                  <label className={corpLabelClass}>Dispatch Location</label>
                   <input
                     type="text"
                     value={dispatchLocation}
                     onChange={(e) => setDispatchLocation(e.target.value)}
                     placeholder="Noida Warehouse"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    className={corpInputClass}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Right side: Calculation Breakdown Box */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2.5">
-              <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider pb-2 border-b border-slate-200 dark:border-slate-700">
+            <div className={`${corpSubtleClass} p-4 space-y-2`}>
+              <h4 className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] uppercase tracking-wider pb-2 border-b border-[#20283A]/10 dark:border-white/10">
                 Purchase Order Valuation Breakdown
               </h4>
 
-              <div className="flex justify-between text-slate-600 dark:text-slate-300">
+              <div className="flex justify-between text-[#748096] dark:text-[#A2ABC0]">
                 <span>Taxable Subtotal:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{formatINR(totals.subtotal)}</span>
+                <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums">
+                  {formatINR(totals.subtotal)}
+                </span>
               </div>
 
               {totals.totalDiscount > 0 && (
-                <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                <div className="flex justify-between text-[#278269] dark:text-[#70C6B8]">
                   <span>Trade Discount:</span>
-                  <span>-{formatINR(totals.totalDiscount)}</span>
+                  <span className="tabular-nums">
+                    -{formatINR(totals.totalDiscount)}
+                  </span>
                 </div>
               )}
 
               {isIntraState ? (
                 <>
-                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-[#748096] dark:text-[#A2ABC0]">
                     <span>CGST:</span>
-                    <span>{formatINR(totals.totalCGST)}</span>
+                    <span className="tabular-nums">
+                      {formatINR(totals.totalCGST)}
+                    </span>
                   </div>
-                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-[#748096] dark:text-[#A2ABC0]">
                     <span>SGST:</span>
-                    <span>{formatINR(totals.totalSGST)}</span>
+                    <span className="tabular-nums">
+                      {formatINR(totals.totalSGST)}
+                    </span>
                   </div>
                 </>
               ) : (
-                <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                <div className="flex justify-between text-[#748096] dark:text-[#A2ABC0]">
                   <span>IGST (Inter-State):</span>
-                  <span>{formatINR(totals.totalIGST)}</span>
+                  <span className="tabular-nums">
+                    {formatINR(totals.totalIGST)}
+                  </span>
                 </div>
               )}
 
-              {/* Shipping Freight */}
               <div className="flex items-center justify-between gap-4 pt-1">
-                <span className="text-slate-600 dark:text-slate-300">Freight & Shipping (₹):</span>
+                <span className="text-[#748096] dark:text-[#A2ABC0]">
+                  Freight & Shipping (₹):
+                </span>
                 <input
                   type="number"
                   min={0}
                   value={shippingCharges}
-                  onChange={(e) => setShippingCharges(parseFloat(e.target.value) || 0)}
-                  className="w-28 px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right font-semibold text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                  onChange={(e) =>
+                    setShippingCharges(parseFloat(e.target.value) || 0)
+                  }
+                  className={`${corpInputClass} !w-28 !py-1 text-right text-xs font-semibold tabular-nums`}
                 />
               </div>
 
-              {/* Round off */}
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-600 dark:text-slate-300">Round Off:</span>
+                <span className="text-[#748096] dark:text-[#A2ABC0]">
+                  Round Off:
+                </span>
                 <input
                   type="number"
                   step="0.01"
                   value={roundOff}
                   onChange={(e) => setRoundOff(parseFloat(e.target.value) || 0)}
-                  className="w-28 px-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-right text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={`${corpInputClass} !w-28 !py-1 text-right text-xs tabular-nums`}
                 />
               </div>
 
-              {/* Grand Total */}
-              <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-700 text-sm font-black text-slate-900 dark:text-white">
+              <div className="flex justify-between items-center pt-2 border-t border-[#20283A]/10 dark:border-white/10 text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
                 <span>Grand Total:</span>
-                <span className="text-base text-blue-600 dark:text-blue-400">{formatINR(totals.grandTotal)}</span>
+                <span className="text-base text-[#5262C4] dark:text-[#929FFF] tabular-nums">
+                  {formatINR(totals.grandTotal)}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Section 4: Settlement & Payment Details */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 space-y-4">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          {/* Section 4: Settlement */}
+          <div className={`${corpSubtleClass} p-4 space-y-4`}>
+            <h3 className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] uppercase tracking-wider flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#278269] dark:text-[#70C6B8]" />
               <span>4. Vendor Settlement & Payment Entry</span>
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Status
-                </label>
+                <label className={corpLabelClass}>Payment Status</label>
                 <select
                   value={paymentStatus}
                   onChange={(e) => {
@@ -863,7 +944,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                     if (next === 'Paid') setPaidAmount(totals.grandTotal);
                     if (next === 'Unpaid') setPaidAmount(0);
                   }}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpSelectClass}
                 >
                   <option value="Unpaid">Unpaid (Full Due)</option>
                   <option value="Partial">Partial Paid</option>
@@ -872,27 +953,25 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Paid Amount (₹)
-                </label>
+                <label className={corpLabelClass}>Paid Amount (₹)</label>
                 <input
                   type="number"
                   min={0}
                   max={totals.grandTotal}
                   value={paidAmount}
-                  onChange={(e) => handlePaidAmountChange(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  onChange={(e) =>
+                    handlePaidAmountChange(parseFloat(e.target.value) || 0)
+                  }
+                  className={`${corpInputClass} font-semibold tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Mode
-                </label>
+                <label className={corpLabelClass}>Payment Mode</label>
                 <select
                   value={paymentMode}
                   onChange={(e) => setPaymentMode(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={corpSelectClass}
                 >
                   <option value="Bank Transfer">Bank Transfer / NEFT</option>
                   <option value="RTGS">RTGS</option>
@@ -904,58 +983,29 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Ref / UTR / Cheque No
-                </label>
+                <label className={corpLabelClass}>Ref / UTR / Cheque No</label>
                 <input
                   type="text"
                   value={paymentReference}
                   onChange={(e) => setPaymentReference(e.target.value)}
                   placeholder="e.g. UTR-982104928"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                  className={`${corpInputClass} font-mono`}
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
-              <span className="font-semibold text-amber-700 dark:text-amber-400">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FEF5E4]/85 dark:bg-[#E8B054]/12 border border-[#E5A435]/30 text-xs">
+              <span className="font-semibold text-[#A96A0E] dark:text-[#E8B054]">
                 Outstanding Balance to Distributor:
               </span>
-              <span className="font-black text-amber-700 dark:text-amber-300 text-sm">
+              <span className="font-semibold text-[#A96A0E] dark:text-[#E8B054] text-sm tabular-nums">
                 {formatINR(totals.dueAmount)}
               </span>
             </div>
           </div>
         </form>
+      </Modal>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 flex-shrink-0">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            <span>Single-Source Inventory Integration Active</span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition shadow-md shadow-blue-600/20 disabled:opacity-50"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>{isSubmitting ? 'Saving...' : initialData ? 'Update Purchase & Stock' : 'Save Purchase & Inward Stock'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Add Distributor Sub-Modal */}
       <DistributorModal
         isOpen={distributorModalOpen}
         onClose={() => setDistributorModalOpen(false)}
@@ -966,6 +1016,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           }
         }}
       />
-    </div>
+    </>
   );
 };

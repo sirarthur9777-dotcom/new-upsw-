@@ -1,7 +1,24 @@
-import React, { useState } from 'react';
-import { CreditCard, Plus, Printer, Search, DollarSign, X } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { CreditCard, Plus, Printer, CheckCircle2, Clock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PaymentMode } from '../../types';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  FilterBar,
+  Modal,
+  EmptyState,
+  corpCardClass,
+  corpInputClass,
+  corpSelectClass,
+  corpLabelClass,
+  corpPrimaryBtnClass,
+  corpSecondaryBtnClass,
+  corpTableWrapClass,
+  corpTableHeadClass,
+  corpTableRowClass,
+} from '../ui';
 
 export const PaymentView: React.FC = () => {
   const { payments, invoices, addPayment, triggerPrint } = useApp();
@@ -16,6 +33,15 @@ export const PaymentView: React.FC = () => {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI');
   const [transactionRef, setTransactionRef] = useState('UPI/2026/889900');
   const [notes, setNotes] = useState('Part payment received');
+
+  const handleOpenModal = () => {
+    const firstPending = pendingInvoices[0];
+    if (firstPending && !selectedInvoiceId) {
+      setSelectedInvoiceId(firstPending.id);
+      setPaymentAmount(firstPending.remainingBalance);
+    }
+    setModalOpen(true);
+  };
 
   const handleReceivePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,95 +63,122 @@ export const PaymentView: React.FC = () => {
     setModalOpen(false);
   };
 
-  const filteredPayments = payments.filter((p) =>
-    p.receiptNo.toLowerCase().includes(search.toLowerCase()) ||
-    p.customerName.toLowerCase().includes(search.toLowerCase()) ||
-    p.invoiceNumber.toLowerCase().includes(search.toLowerCase())
+  const filteredPayments = useMemo(
+    () =>
+      payments.filter(
+        (p) =>
+          p.receiptNo.toLowerCase().includes(search.toLowerCase()) ||
+          p.customerName.toLowerCase().includes(search.toLowerCase()) ||
+          p.invoiceNumber.toLowerCase().includes(search.toLowerCase())
+      ),
+    [payments, search]
+  );
+
+  const totalCollected = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const totalOutstanding = pendingInvoices.reduce(
+    (sum, inv) => sum + (Number(inv.remainingBalance) || 0),
+    0
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-[#24372D] dark:text-white tracking-tight flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-[#DCEBE0] text-[#25845A]">
-              <CreditCard className="w-5 h-5" />
-            </span>
-            <span>Payment Collections & Receipts</span>
-          </h2>
-          <p className="text-xs text-[#68786E] dark:text-[#8E9F94] mt-1 font-medium">
-            Record customer payment transactions and print payment receipts
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        section="Sales"
+        title="Payment Collections & Receipts"
+        subtitle="Record customer payment transactions and print verified payment receipts"
+        actions={
+          <button onClick={handleOpenModal} className={corpPrimaryBtnClass}>
+            <Plus className="w-4 h-4" />
+            <span>Receive Payment</span>
+          </button>
+        }
+      />
 
-        <button
-          onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25845A] hover:bg-[#1D7049] text-white font-bold text-xs transition shadow-[0_4px_12px_rgba(37,132,90,0.25)] border border-[#1D7049] active:translate-y-0"
-        >
-          <Plus className="w-4 h-4 stroke-[3]" />
-          <span>+ Receive Payment</span>
-        </button>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <KpiCard
+          label="Total Collected"
+          value={`₹${totalCollected.toLocaleString('en-IN')}`}
+          subtext={`${payments.length} payment receipts`}
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          tone="success"
+        />
+        <KpiCard
+          label="Pending Receivables"
+          value={`₹${totalOutstanding.toLocaleString('en-IN')}`}
+          subtext={`${pendingInvoices.length} unpaid/partial invoices`}
+          icon={<Clock className="w-4 h-4" />}
+          tone="warning"
+        />
+        <KpiCard
+          label="UPI & Bank Share"
+          value={payments.filter((p) => p.paymentMode !== 'Cash').length}
+          subtext="Digital & cheque collections"
+          icon={<CreditCard className="w-4 h-4" />}
+          tone="indigo"
+        />
       </div>
 
-      {/* Filter */}
-      <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[0_4px_12px_rgba(36,55,45,0.07),0_1px_3px_rgba(36,55,45,0.04)]">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-[#25845A] absolute left-3 top-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search receipt #, customer name..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] placeholder-[#87938B] text-xs focus:outline-none focus:border-[#25845A]"
-          />
-        </div>
-      </div>
+      <FilterBar
+        searchQuery={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search receipt #, customer name, invoice #..."
+      />
 
-      {/* Payment Receipts Table */}
-      <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[0_4px_12px_rgba(36,55,45,0.07),0_1px_3px_rgba(36,55,45,0.04)] overflow-hidden">
+      {/* Desktop Table */}
+      <div className={`hidden md:block ${corpTableWrapClass}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F1F5F1] dark:bg-[#152019] text-[#68786E] dark:text-[#8E9F94] font-bold uppercase tracking-wider border-b border-[#D9E2DA] dark:border-[#223328]">
-                <th className="p-4">Receipt #</th>
-                <th className="p-4">Customer Name</th>
-                <th className="p-4">Against Invoice</th>
-                <th className="p-4">Amount Paid</th>
-                <th className="p-4">Mode & Ref</th>
-                <th className="p-4">Date</th>
-                <th className="p-4 text-right">Receipt</th>
+              <tr className={corpTableHeadClass}>
+                <th className="px-4 py-3">Receipt #</th>
+                <th className="px-4 py-3">Customer Name</th>
+                <th className="px-4 py-3">Against Invoice</th>
+                <th className="px-4 py-3">Amount Paid</th>
+                <th className="px-4 py-3">Mode & Reference</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3 text-right">Receipt</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D9E2DA] dark:divide-[#223328] text-[#24372D] dark:text-[#E6EEE8]">
+            <tbody className="text-[#20283A] dark:text-[#F2F4FA]">
               {filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-[#87938B]">
-                    <CreditCard className="w-10 h-10 mx-auto text-[#87938B]/40 mb-2" />
-                    <p className="font-bold">No payment collections found</p>
-                    <p className="text-[11px] mt-0.5">Click "+ Receive Payment" to record customer collections.</p>
+                  <td colSpan={7}>
+                    <EmptyState
+                      icon={<CreditCard className="w-5 h-5" />}
+                      title="No payment collections found"
+                      description='Click "Receive Payment" to record customer collections.'
+                    />
                   </td>
                 </tr>
               ) : (
                 filteredPayments.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F8FAF8] dark:hover:bg-[#202E25]/50 transition">
-                    <td className="p-4 font-mono font-bold text-[#25845A] dark:text-[#2DA16E]">{p.receiptNo}</td>
-                    <td className="p-4 font-bold text-[#24372D] dark:text-white">{p.customerName}</td>
-                    <td className="p-4 font-mono text-[#68786E] dark:text-[#8E9F94]">{p.invoiceNumber}</td>
-                    <td className="p-4 font-extrabold text-[#25845A] dark:text-[#2DA16E]">
-                      ₹{p.amount.toLocaleString()}
+                  <tr key={p.id} className={corpTableRowClass}>
+                    <td className="px-4 py-3.5 font-mono font-semibold text-[#6575D8] dark:text-[#929FFF]">
+                      {p.receiptNo}
                     </td>
-                    <td className="p-4">
-                      <p className="font-semibold">{p.paymentMode}</p>
-                      <p className="text-[10px] text-[#87938B] font-mono">{p.transactionRef}</p>
+                    <td className="px-4 py-3.5 font-semibold">{p.customerName}</td>
+                    <td className="px-4 py-3.5 font-mono text-[#748096] dark:text-[#A2ABC0]">
+                      {p.invoiceNumber}
                     </td>
-                    <td className="p-4 text-[#68786E] dark:text-[#8E9F94] font-medium">{p.paymentDate}</td>
-                    <td className="p-4 text-right">
+                    <td className="px-4 py-3.5 font-semibold text-[#278269] dark:text-[#70C6B8] tabular-nums">
+                      ₹{p.amount.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusBadge variant="neutral">{p.paymentMode}</StatusBadge>
+                      <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] font-mono mt-1">
+                        {p.transactionRef || '—'}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 text-[#748096] dark:text-[#A2ABC0] tabular-nums">
+                      {p.paymentDate}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
                       <button
+                        type="button"
                         onClick={() => triggerPrint('receipt', p)}
-                        className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1A261F] shadow-[1px_1px_4px_rgba(36,55,45,0.06),-1px_-1px_4px_rgba(255,255,255,0.85)] hover:bg-[#F8FAF8] text-[#24372D] dark:text-[#E6EEE8] hover:text-[#25845A] font-bold text-[11px] inline-flex items-center gap-1.5 transition border border-[#D9E2DA] dark:border-[#223328]"
+                        className={`${corpSecondaryBtnClass} px-3 py-1.5 text-xs`}
                       >
-                        <Printer className="w-3.5 h-3.5 text-[#25845A]" />
+                        <Printer className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
                         <span>Print Receipt</span>
                       </button>
                     </td>
@@ -137,111 +190,144 @@ export const PaymentView: React.FC = () => {
         </div>
       </div>
 
-      {/* RECEIVE PAYMENT MODAL */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#24372D]/50 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#1B2720] rounded-2xl shadow-[0_10px_35px_rgba(36,55,45,0.2)] border border-[#D9E2DA] dark:border-[#223328] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#D9E2DA] dark:border-[#223328]">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-[#DCEBE0] text-[#25845A]">
-                  <CreditCard className="w-4 h-4" />
+      {/* Mobile Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredPayments.length === 0 ? (
+          <div className={corpCardClass}>
+            <EmptyState
+              icon={<CreditCard className="w-5 h-5" />}
+              title="No payment collections found"
+              compact
+            />
+          </div>
+        ) : (
+          filteredPayments.map((p) => (
+            <div key={p.id} className={`${corpCardClass} p-4 space-y-2.5`}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono text-xs font-semibold text-[#6575D8] dark:text-[#929FFF]">
+                    {p.receiptNo}
+                  </p>
+                  <p className="font-semibold text-sm text-[#20283A] dark:text-[#F2F4FA] mt-0.5">
+                    {p.customerName}
+                  </p>
+                </div>
+                <span className="text-sm font-semibold text-[#278269] dark:text-[#70C6B8] tabular-nums">
+                  ₹{p.amount.toLocaleString('en-IN')}
                 </span>
-                <h3 className="font-bold text-[#24372D] dark:text-white text-base">Receive Payment</h3>
               </div>
-              <button 
-                onClick={() => setModalOpen(false)} 
-                className="p-1.5 rounded-xl text-[#87938B] hover:text-[#24372D] dark:hover:text-white bg-[#F1F5F1] dark:bg-[#121A15] border border-[#D9E2DA] dark:border-[#223328]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleReceivePaymentSubmit} className="p-6 space-y-4 text-xs">
-              <div>
-                <label className="block font-bold mb-1 text-[#24372D] dark:text-[#E6EEE8]">
-                  Select Pending Invoice
-                </label>
-                <select
-                  value={selectedInvoiceId}
-                  onChange={(e) => {
-                    setSelectedInvoiceId(e.target.value);
-                    const inv = invoices.find((i) => i.id === e.target.value);
-                    if (inv) setPaymentAmount(inv.remainingBalance);
-                  }}
-                  className="w-full p-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] font-medium outline-none focus:border-[#25845A]"
-                >
-                  {pendingInvoices.length === 0 ? (
-                    <option value="">No pending invoices</option>
-                  ) : (
-                    pendingInvoices.map((inv) => (
-                      <option key={inv.id} value={inv.id}>
-                        {inv.invoiceNumber} - {inv.customerName} (Bal: ₹{inv.remainingBalance.toLocaleString()})
-                      </option>
-                    ))
-                  )}
-                </select>
+              <div className="flex items-center justify-between text-xs text-[#748096] dark:text-[#A2ABC0]">
+                <span className="font-mono">{p.invoiceNumber}</span>
+                <span>{p.paymentDate}</span>
               </div>
-
-              <div>
-                <label className="block font-bold mb-1 text-[#24372D] dark:text-[#E6EEE8]">
-                  Payment Amount (₹)
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(Number(e.target.value))}
-                  className="w-full p-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] font-black text-[#25845A] text-sm outline-none focus:border-[#25845A]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold mb-1 text-[#24372D] dark:text-[#E6EEE8]">
-                  Payment Mode
-                </label>
-                <select
-                  value={paymentMode}
-                  onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
-                  className="w-full p-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] font-medium outline-none focus:border-[#25845A]"
-                >
-                  <option value="UPI">UPI</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Cheque">Cheque</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold mb-1 text-[#24372D] dark:text-[#E6EEE8]">
-                  Transaction / Cheque Ref #
-                </label>
-                <input
-                  type="text"
-                  value={transactionRef}
-                  onChange={(e) => setTransactionRef(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] font-mono text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                />
-              </div>
-
-              <div className="pt-4 border-t border-[#D9E2DA] dark:border-[#223328] flex justify-end gap-3">
+              <div className="flex items-center justify-between pt-2 border-t border-[#20283A]/10 dark:border-white/10">
+                <StatusBadge variant="neutral">{p.paymentMode}</StatusBadge>
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] text-[#68786E] dark:text-[#8E9F94] font-bold border border-[#D9E2DA] dark:border-[#223328]"
+                  onClick={() => triggerPrint('receipt', p)}
+                  className={`${corpSecondaryBtnClass} px-3 py-1.5 text-xs`}
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#25845A] hover:bg-[#1D7049] text-white font-bold shadow-[0_4px_12px_rgba(37,132,90,0.25)] border border-[#1D7049] transition"
-                >
-                  Submit Payment
+                  <Printer className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
+                  <span>Print Receipt</span>
                 </button>
               </div>
-            </form>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* RECEIVE PAYMENT MODAL */}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Receive Payment"
+        subtitle="Record collection against an open customer invoice"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleReceivePaymentSubmit} className="space-y-4">
+          <div>
+            <label className={corpLabelClass}>Select Pending Invoice</label>
+            <select
+              value={selectedInvoiceId}
+              onChange={(e) => {
+                setSelectedInvoiceId(e.target.value);
+                const inv = invoices.find((i) => i.id === e.target.value);
+                if (inv) setPaymentAmount(inv.remainingBalance);
+              }}
+              className={corpSelectClass}
+            >
+              {pendingInvoices.length === 0 ? (
+                <option value="">No pending invoices</option>
+              ) : (
+                pendingInvoices.map((inv) => (
+                  <option key={inv.id} value={inv.id}>
+                    {inv.invoiceNumber} - {inv.customerName} (Bal: ₹
+                    {inv.remainingBalance.toLocaleString('en-IN')})
+                  </option>
+                ))
+              )}
+            </select>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className={corpLabelClass}>Payment Amount (₹)</label>
+            <input
+              type="number"
+              required
+              value={paymentAmount}
+              onChange={(e) => setPaymentAmount(Number(e.target.value))}
+              className={`${corpInputClass} font-semibold text-[#278269] dark:text-[#70C6B8] tabular-nums`}
+            />
+          </div>
+
+          <div>
+            <label className={corpLabelClass}>Payment Mode</label>
+            <select
+              value={paymentMode}
+              onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
+              className={corpSelectClass}
+            >
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cash">Cash</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+
+          <div>
+            <label className={corpLabelClass}>Transaction / Cheque Ref #</label>
+            <input
+              type="text"
+              value={transactionRef}
+              onChange={(e) => setTransactionRef(e.target.value)}
+              className={`${corpInputClass} font-mono`}
+            />
+          </div>
+
+          <div>
+            <label className={corpLabelClass}>Notes</label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className={corpInputClass}
+            />
+          </div>
+
+          <div className="pt-4 border-t border-[#20283A]/10 dark:border-white/10 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={corpSecondaryBtnClass}
+            >
+              Cancel
+            </button>
+            <button type="submit" className={corpPrimaryBtnClass}>
+              Submit Payment
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

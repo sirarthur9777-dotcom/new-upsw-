@@ -1,7 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { X, RotateCcw, AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ShieldAlert } from 'lucide-react';
+import {
+  RotateCcw,
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  ShieldAlert,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CashInTransaction, CashOutTransaction } from '../../types';
+import {
+  Modal,
+  StatusBadge,
+  corpInputClass,
+  corpLabelClass,
+  corpDangerBtnClass,
+  corpSecondaryBtnClass,
+  corpSubtleClass,
+} from '../ui';
 
 interface ReverseTransactionModalProps {
   isOpen: boolean;
@@ -20,13 +35,9 @@ const COMMON_REASONS = [
   'Payment entry correction',
 ];
 
-export const ReverseTransactionModal: React.FC<ReverseTransactionModalProps> = ({
-  isOpen,
-  onClose,
-  transactionType,
-  transaction,
-  onSuccess,
-}) => {
+export const ReverseTransactionModal: React.FC<
+  ReverseTransactionModalProps
+> = ({ isOpen, onClose, transactionType, transaction, onSuccess }) => {
   const { reverseTransaction, invoices, purchases } = useApp();
 
   const [reason, setReason] = useState('Accidental duplicate entry');
@@ -40,7 +51,7 @@ export const ReverseTransactionModal: React.FC<ReverseTransactionModalProps> = (
     }
   }, [isOpen]);
 
-  if (!isOpen || !transaction) return null;
+  if (!transaction) return null;
 
   const isCashIn = transactionType === 'cash_in';
   const partyName = isCashIn
@@ -78,183 +89,167 @@ export const ReverseTransactionModal: React.FC<ReverseTransactionModalProps> = (
       onClose();
     } catch (err: any) {
       console.error('Failed to reverse transaction:', err);
-      setErrorMsg(err?.message || 'Failed to reverse transaction. Please try again.');
+      setErrorMsg(
+        err?.message || 'Failed to reverse transaction. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="px-6 py-5 bg-gradient-to-r from-rose-600 via-rose-700 to-red-800 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-white/10 backdrop-blur-md">
-              <RotateCcw className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h3 className="font-extrabold text-base tracking-tight">Reverse Transaction</h3>
-              <p className="text-xs text-rose-100/90 font-medium">
-                {isCashIn ? 'Reverse Customer Collection (Cash In)' : 'Reverse Payment Outflow (Cash Out)'}
-              </p>
-            </div>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Reverse Transaction"
+      subtitle={
+        isCashIn
+          ? 'Reverse Customer Collection (Cash In)'
+          : 'Reverse Payment Outflow (Cash Out)'
+      }
+      maxWidthClass="max-w-lg"
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-white/90"
+            className={corpSecondaryBtnClass}
           >
-            <X className="w-5 h-5" />
+            Cancel
           </button>
+          <button
+            type="submit"
+            form="reverse-tx-form"
+            disabled={isSubmitting || !reason.trim()}
+            className={corpDangerBtnClass}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{isSubmitting ? 'Reversing...' : 'Confirm & Reverse'}</span>
+          </button>
+        </>
+      }
+    >
+      <form id="reverse-tx-form" onSubmit={handleConfirm} className="space-y-4">
+        {errorMsg && (
+          <div className="p-3 rounded-xl bg-[#D14D58]/10 border border-[#D14D58]/25 flex items-start gap-2 text-xs text-[#C43E4A] dark:text-[#F07882]">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <div className={`${corpSubtleClass} p-4 space-y-3`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <StatusBadge variant={isCashIn ? 'success' : 'danger'}>
+                {isCashIn ? (
+                  <ArrowDownRight className="w-3 h-3" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3" />
+                )}
+                {isCashIn ? 'Cash In' : 'Cash Out'}
+              </StatusBadge>
+              <span className="font-mono text-xs font-semibold text-[#748096] dark:text-[#A2ABC0]">
+                {transaction.referenceNo || transaction.id}
+              </span>
+            </div>
+            <span className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+              {transaction.date}
+            </span>
+          </div>
+
+          <div className="flex items-baseline justify-between border-t border-[#20283A]/10 dark:border-white/10 pt-3">
+            <div>
+              <p className="text-[11px] font-semibold text-[#748096] dark:text-[#A2ABC0] uppercase tracking-wider">
+                {isCashIn ? 'Received From' : 'Paid To'}
+              </p>
+              <p className="font-semibold text-sm text-[#20283A] dark:text-[#F2F4FA]">
+                {partyName}
+              </p>
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                {transaction.accountName} • {transaction.paymentMethod}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-semibold text-[#748096] dark:text-[#A2ABC0] uppercase tracking-wider">
+                Amount
+              </p>
+              <p
+                className={`text-xl font-semibold tabular-nums ${
+                  isCashIn
+                    ? 'text-[#278269] dark:text-[#70C6B8]'
+                    : 'text-[#C43E4A] dark:text-[#F07882]'
+                }`}
+              >
+                ₹{Number(transaction.amount).toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Content */}
-        <form onSubmit={handleConfirm} className="p-6 space-y-5">
-          {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* Transaction Summary Box */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                    isCashIn
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                      : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
-                  }`}
-                >
-                  {isCashIn ? <ArrowDownRight className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
-                  {isCashIn ? 'Cash In' : 'Cash Out'}
-                </span>
-                <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {transaction.referenceNo || transaction.id}
-                </span>
-              </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400">{transaction.date}</span>
-            </div>
-
-            <div className="flex items-baseline justify-between border-t border-slate-200 dark:border-slate-700/60 pt-3">
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  {isCashIn ? 'Received From' : 'Paid To'}
-                </p>
-                <p className="font-bold text-sm text-slate-900 dark:text-white">{partyName}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {transaction.accountName} • {transaction.paymentMethod}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Amount</p>
-                <p
-                  className={`text-xl font-extrabold ${
-                    isCashIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                  }`}
-                >
-                  ₹{Number(transaction.amount).toLocaleString('en-IN')}
-                </p>
-              </div>
-            </div>
+        <div className="p-3.5 rounded-xl bg-[#FEF5E4]/85 dark:bg-[#E8B054]/12 border border-[#C98218]/25 dark:border-[#E8B054]/25 space-y-2">
+          <div className="flex items-center gap-2 text-[#A96A0E] dark:text-[#E8B054] font-semibold text-xs">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span>Accounting & Ledger Audit Impact</span>
           </div>
-
-          {/* Impact Notice */}
-          <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-2">
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>Accounting & Ledger Audit Impact</span>
-            </div>
-            <ul className="text-[11px] text-amber-900/80 dark:text-amber-200/90 space-y-1 list-disc list-inside">
+          <ul className="text-[11px] text-[#20283A] dark:text-[#F2F4FA] space-y-1 list-disc list-inside">
+            <li>
+              <strong>{transaction.accountName}</strong> ledger balance will
+              immediately adjust by ₹
+              {Number(transaction.amount).toLocaleString('en-IN')}.
+            </li>
+            {isCashIn && linkedInvoice && (
               <li>
-                <strong>{transaction.accountName}</strong> ledger balance will immediately adjust by ₹
-                {Number(transaction.amount).toLocaleString('en-IN')}.
+                Invoice <strong>{linkedInvoice.invoiceNumber}</strong> paid
+                amount will be reduced by ₹
+                {Number(transaction.amount).toLocaleString('en-IN')} and unlocked
+                for editing.
               </li>
-              {isCashIn && linkedInvoice && (
-                <li>
-                  Invoice <strong>{linkedInvoice.invoiceNumber}</strong> paid amount will be reduced by ₹
-                  {Number(transaction.amount).toLocaleString('en-IN')}, and will be{' '}
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">unlocked for editing</span>.
-                </li>
-              )}
-              {!isCashIn && linkedPurchase && (
-                <li>
-                  Purchase Bill <strong>{linkedPurchase.billNumber || linkedPurchase.invoiceNumber}</strong> outstanding
-                  balance will be restored.
-                </li>
-              )}
-              <li>A reversal audit entry with your reason and timestamp will be permanently logged.</li>
-            </ul>
+            )}
+            {!isCashIn && linkedPurchase && (
+              <li>
+                Purchase Bill{' '}
+                <strong>
+                  {linkedPurchase.billNumber || linkedPurchase.invoiceNumber}
+                </strong>{' '}
+                outstanding balance will be restored.
+              </li>
+            )}
+            <li>
+              A reversal audit entry with your reason and timestamp will be
+              permanently logged.
+            </li>
+          </ul>
+        </div>
+
+        <div className="space-y-2">
+          <label className={corpLabelClass}>Reason for Reversal *</label>
+          <div className="flex flex-wrap gap-1.5">
+            {COMMON_REASONS.map((r) => (
+              <button
+                type="button"
+                key={r}
+                onClick={() => setReason(r)}
+                className={`px-2.5 py-1 text-[11px] font-medium rounded-lg border transition-colors cursor-pointer ${
+                  reason === r
+                    ? 'bg-[#D14D58] text-white border-[#D14D58]'
+                    : 'bg-[#FFFFFF] dark:bg-[#1A2030] text-[#748096] dark:text-[#A2ABC0] border-[#20283A]/12 dark:border-white/12 hover:bg-[#E9EDF5] dark:hover:bg-[#2E3850]'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
           </div>
-
-          {/* Reason Input */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Reason for Reversal <span className="text-rose-500">*</span>
-            </label>
-
-            {/* Quick Reason Chips */}
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {COMMON_REASONS.map((r) => (
-                <button
-                  type="button"
-                  key={r}
-                  onClick={() => setReason(r)}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition ${
-                    reason === r
-                      ? 'bg-rose-500 text-white font-bold shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={2}
-              required
-              placeholder="Provide a reason for auditing and compliance..."
-              className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 outline-none resize-none font-medium"
-            />
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || !reason.trim()}
-              className="px-5 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 rounded-xl shadow-md shadow-rose-600/20 transition flex items-center gap-2 disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Reversing...</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Confirm & Reverse</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={2}
+            required
+            placeholder="Provide a reason for auditing and compliance..."
+            className={`${corpInputClass} resize-none`}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 };

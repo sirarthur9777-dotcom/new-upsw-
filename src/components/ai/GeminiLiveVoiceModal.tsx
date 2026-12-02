@@ -528,115 +528,106 @@ export const GeminiLiveVoiceModal: React.FC<GeminiLiveVoiceModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="bg-[#E9EEE9] dark:bg-[#1C2620] text-[#26372D] dark:text-[#E5ECE7] w-full max-w-xl rounded-3xl shadow-[10px_10px_30px_rgba(175,188,177,0.5),-10px_-10px_30px_rgba(255,255,255,0.9)] dark:shadow-[10px_10px_30px_rgba(0,0,0,0.6),-5px_-5px_20px_rgba(40,55,45,0.3)] p-6 sm:p-7 flex flex-col items-center relative overflow-hidden border border-white/60 dark:border-emerald-950/40">
-        {/* Soft Ambient Glows */}
-        <div className="absolute -top-24 -left-24 w-72 h-72 bg-[#25845A]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-[#D97706]/10 rounded-full blur-3xl pointer-events-none" />
-
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141824]/60 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] w-full max-w-xl rounded-2xl shadow-2xl p-6 sm:p-7 flex flex-col items-center relative overflow-hidden border border-[#20283A]/10 dark:border-white/10"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-[#728078] hover:text-[#26372D] dark:text-[#8E9F95] dark:hover:text-white bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[2.5px_2.5px_6px_rgba(175,188,177,0.6),-2.5px_-2.5px_6px_rgba(255,255,255,0.9)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.4),-1px_-1px_3px_rgba(40,55,45,0.3)] transition"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-[#748096] hover:text-[#20283A] dark:text-[#A2ABC0] dark:hover:text-[#F2F4FA] hover:bg-[#E9EDF5] dark:hover:bg-[#262D3F] transition-colors cursor-pointer"
           title="Close voice session"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
         {/* Header Engine Badge */}
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E9EEE9] dark:bg-[#152019] shadow-[inset_2px_2px_4px_rgba(175,188,177,0.5),inset_-2px_-2px_4px_rgba(255,255,255,0.9)] dark:shadow-[inset_2px_2px_4px_rgba(0,0,0,0.6),inset_-1px_-1px_2px_rgba(40,55,45,0.3)] text-xs font-semibold mb-4">
+        <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#F3F5F9] dark:bg-[#1A2030] border border-[#20283A]/10 dark:border-white/10 text-xs font-medium mb-4">
           <Radio
             className={`w-3.5 h-3.5 ${
-              isModelSpeaking ? 'text-[#D97706] animate-spin' : 'text-[#25845A] animate-pulse'
+              isModelSpeaking ? 'text-[#C98218] dark:text-[#E8B054]' : 'text-[#6575D8] dark:text-[#929FFF]'
             }`}
           />
-          <span className="text-[#25845A] dark:text-[#38B57D]">
+          <span className="text-[#6575D8] dark:text-[#929FFF] font-semibold">
             {voiceEngine === 'live_stream'
-              ? 'Gemini 3.8 Live Stream API'
-              : 'Gemini Smart Voice Assistant'}
+              ? 'Gemini 3.8 Live Stream'
+              : 'Smart Voice Assistant'}
           </span>
-          <span className="text-[10px] text-[#728078] dark:text-[#8E9F95] px-1.5 py-0.5 rounded-md bg-white/70 dark:bg-[#223126]">
+          <span className="text-[10px] text-[#748096] dark:text-[#A2ABC0] px-1.5 py-0.5 rounded bg-[#E9EDF5] dark:bg-[#262D3F]">
             {connectionStatus === 'connected' ? 'Live' : 'Connecting'}
           </span>
         </div>
 
-        <h3 className="text-xl font-bold text-[#26372D] dark:text-[#E5ECE7] text-center">
+        <h3 className="text-lg font-semibold text-[#20283A] dark:text-[#F2F4FA] text-center">
           SolarFlow Live Voice
         </h3>
-        <p className="text-xs text-[#728078] dark:text-[#8E9F95] text-center max-w-sm mb-4">
-          {companySettings.companyName} • Real-time Spoken Solar EPC Operations
+        <p className="text-xs text-[#748096] dark:text-[#A2ABC0] text-center max-w-sm mb-4">
+          {companySettings.companyName} · Spoken Solar EPC Assistant
         </p>
 
-        {/* Dynamic Voice Visualizer Orb */}
-        <div className="relative flex items-center justify-center my-4 h-40 w-40">
-          {/* Animated concentric rings */}
+        {/* Voice Visualizer Sphere */}
+        <div className="relative flex items-center justify-center my-3 h-36 w-36">
           {connectionStatus === 'connected' && (
-            <>
-              <div
-                className={`absolute w-36 h-36 rounded-full border-2 transition-all duration-300 ${
-                  isModelSpeaking
-                    ? 'border-[#D97706]/50 scale-125 animate-ping'
-                    : isUserSpeaking
-                    ? 'border-[#25845A]/50 scale-110 animate-pulse'
-                    : 'border-[#25845A]/20 scale-100'
-                }`}
-              />
-              <div
-                className={`absolute w-28 h-28 rounded-full border transition-all duration-300 ${
-                  isModelSpeaking
-                    ? 'border-[#D97706]/70 scale-110'
-                    : 'border-[#25845A]/40 scale-100'
-                }`}
-              />
-            </>
+            <div
+              className={`absolute w-32 h-32 rounded-full border-2 transition-all duration-300 ${
+                isModelSpeaking
+                  ? 'border-[#C98218]/55 dark:border-[#E8B054]/55 scale-110'
+                  : isUserSpeaking
+                  ? 'border-[#55AFA5]/60 dark:border-[#70C6B8]/60 scale-105'
+                  : 'border-[#6575D8]/25 dark:border-[#929FFF]/25 scale-100'
+              }`}
+            />
           )}
 
-          {/* Central Pulsing Sphere */}
           <div
-            className={`w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
+            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 border ${
               isModelSpeaking
-                ? 'bg-gradient-to-tr from-[#D97706] to-[#F59E0B] shadow-[#D97706]/40 text-white scale-110 animate-pulse'
+                ? 'bg-[#C98218] border-[#C98218] text-white scale-105'
                 : isUserSpeaking
-                ? 'bg-gradient-to-tr from-[#25845A] to-[#38B57D] shadow-[#25845A]/40 text-white scale-105'
-                : 'bg-[#E9EEE9] dark:bg-[#223126] text-[#25845A] dark:text-[#38B57D] shadow-[4px_4px_10px_rgba(175,188,177,0.7),-4px_-4px_10px_rgba(255,255,255,0.9)] dark:shadow-[3px_3px_8px_rgba(0,0,0,0.6),-2px_-2px_6px_rgba(40,55,45,0.4)]'
+                ? 'bg-[#55AFA5] border-[#55AFA5] text-white scale-105'
+                : 'bg-[#E9EAFE] dark:bg-[#262D3F] border-[#6575D8]/20 dark:border-[#929FFF]/25 text-[#6575D8] dark:text-[#929FFF]'
             }`}
           >
             {isModelSpeaking ? (
-              <Volume2 className="w-9 h-9 animate-bounce" />
+              <Volume2 className="w-8 h-8" />
             ) : isMuted ? (
-              <MicOff className="w-8 h-8 text-[#DC2626]" />
+              <MicOff className="w-7 h-7 text-[#D14D58] dark:text-[#F07882]" />
             ) : (
-              <Mic className="w-8 h-8" />
+              <Mic className="w-7 h-7" />
             )}
           </div>
         </div>
 
-        {/* Live Audio State Label */}
-        <div className="text-center mb-4 min-h-[22px]">
+        <div className="text-center mb-4 min-h-[20px]">
           {isModelSpeaking ? (
-            <span className="text-xs font-semibold text-[#D97706] flex items-center gap-1.5 justify-center">
-              <Sparkles className="w-3.5 h-3.5 animate-spin" /> SolarFlow is speaking...
+            <span className="text-xs font-semibold text-[#C98218] dark:text-[#E8B054] flex items-center gap-1.5 justify-center">
+              <Sparkles className="w-3.5 h-3.5" /> SolarFlow is speaking...
             </span>
           ) : isUserSpeaking || interimText ? (
-            <span className="text-xs font-medium text-[#25845A] dark:text-[#38B57D]">
-              Listening: "{interimText || 'Speaking...'}"
+            <span className="text-xs font-medium text-[#278269] dark:text-[#70C6B8]">
+              Listening: &ldquo;{interimText || 'Speaking...'}&rdquo;
             </span>
           ) : (
-            <span className="text-xs text-[#728078] dark:text-[#8E9F95]">
-              {statusNotice || 'Speak now • Asking about site status, stock, or dues'}
+            <span className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+              {statusNotice || 'Speak now · Ask about site status, stock, or dues'}
             </span>
           )}
         </div>
 
-        {/* Transcript Conversation Box */}
-        <div className="w-full max-h-36 overflow-y-auto rounded-2xl p-3 mb-4 bg-[#E9EEE9] dark:bg-[#152019] shadow-[inset_2.5px_2.5px_6px_rgba(175,188,177,0.5),inset_-2.5px_-2.5px_6px_rgba(255,255,255,0.9)] dark:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.6),inset_-1px_-1px_3px_rgba(40,55,45,0.3)] space-y-2">
+        {/* Transcript Box */}
+        <div className="w-full max-h-36 overflow-y-auto rounded-xl p-3 mb-4 bg-[#F3F5F9] dark:bg-[#1A2030] border border-[#20283A]/10 dark:border-white/10 space-y-2">
           {transcriptLogs.map((log) => (
             <div
               key={log.id}
               className={`text-xs p-2.5 rounded-xl ${
                 log.sender === 'user'
-                  ? 'bg-white dark:bg-[#223126] text-[#26372D] dark:text-[#E5ECE7] ml-6 shadow-xs border border-emerald-500/20'
-                  : 'bg-[#25845A]/10 text-[#25845A] dark:text-[#38B57D] mr-6'
+                  ? 'bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] ml-6 border border-[#20283A]/10 dark:border-white/10'
+                  : 'bg-[#E9EAFE]/70 dark:bg-[#929FFF]/15 text-[#20283A] dark:text-[#F2F4FA] mr-6 border border-[#6575D8]/15 dark:border-[#929FFF]/20'
               }`}
             >
               <div className="flex items-center justify-between text-[10px] opacity-75 mb-0.5">
@@ -650,58 +641,59 @@ export const GeminiLiveVoiceModal: React.FC<GeminiLiveVoiceModalProps> = ({
           ))}
         </div>
 
-        {/* Quick Voice Prompt Suggestions */}
+        {/* Quick Prompts */}
         <div className="w-full mb-4">
-          <div className="text-[11px] font-semibold text-[#728078] dark:text-[#8E9F95] mb-1.5 flex items-center gap-1">
-            <Zap className="w-3 h-3 text-[#D97706]" /> Quick Verbal Queries:
+          <div className="text-[11px] font-semibold text-[#748096] dark:text-[#A2ABC0] mb-1.5 flex items-center gap-1">
+            <Zap className="w-3 h-3 text-[#6575D8] dark:text-[#929FFF]" /> Quick Queries:
           </div>
           <div className="flex flex-wrap gap-1.5">
             {quickPrompts.map((q, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => handleSpokenVoiceTurn(q)}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-[#E9EEE9] dark:bg-[#1A261F] text-[#26372D] dark:text-[#C8D6CB] hover:text-[#25845A] hover:bg-white dark:hover:bg-[#243329] shadow-[2px_2px_4px_rgba(175,188,177,0.5),-2px_-2px_4px_rgba(255,255,255,0.8)] dark:shadow-[2px_2px_4px_rgba(0,0,0,0.4),-1px_-1px_2px_rgba(40,55,45,0.3)] transition cursor-pointer text-left"
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-[#F3F5F9] dark:bg-[#1A2030] text-[#20283A] dark:text-[#F2F4FA] border border-[#20283A]/10 dark:border-white/10 hover:border-[#6575D8] dark:hover:border-[#929FFF] transition-colors cursor-pointer text-left"
               >
-                "{q}"
+                &ldquo;{q}&rdquo;
               </button>
             ))}
           </div>
         </div>
 
         {/* Call Controls */}
-        <div className="flex items-center gap-4 mt-1">
-          {/* Mute / Unmute */}
+        <div className="flex items-center gap-3 mt-1">
           <button
+            type="button"
             onClick={() => setIsMuted(!isMuted)}
-            className={`p-3.5 rounded-2xl transition cursor-pointer ${
+            className={`p-3 rounded-xl border transition-colors cursor-pointer ${
               isMuted
-                ? 'bg-[#DC2626] text-white shadow-[3px_3px_8px_rgba(220,38,38,0.4)]'
-                : 'bg-[#E9EEE9] dark:bg-[#1C2620] text-[#26372D] dark:text-[#E5ECE7] shadow-[3px_3px_8px_rgba(175,188,177,0.7),-3px_-3px_8px_rgba(255,255,255,0.9)] dark:shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_3px_rgba(40,55,45,0.3)]'
+                ? 'bg-[#D14D58] text-white border-[#D14D58]'
+                : 'bg-[#F3F5F9] dark:bg-[#1A2030] text-[#20283A] dark:text-[#F2F4FA] border-[#20283A]/10 dark:border-white/10'
             }`}
             title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
           >
-            {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
 
-          {/* End Call */}
           <button
+            type="button"
             onClick={onClose}
-            className="px-6 py-3 rounded-2xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-xs flex items-center gap-2 shadow-[4px_4px_12px_rgba(220,38,38,0.35)] transition cursor-pointer hover:scale-105 active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-[#D14D58] hover:bg-[#C43E4A] text-white font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer"
           >
             <PhoneOff className="w-4 h-4" />
             <span>End Call</span>
           </button>
 
-          {/* Switch to Chat Modal */}
           <button
+            type="button"
             onClick={() => {
               onClose();
               onOpenChat();
             }}
-            className="p-3.5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] text-[#25845A] dark:text-[#38B57D] shadow-[3px_3px_8px_rgba(175,188,177,0.7),-3px_-3px_8px_rgba(255,255,255,0.9)] dark:shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_3px_rgba(40,55,45,0.3)] hover:text-[#1E6B47] transition cursor-pointer"
-            title="Switch to Text & Tools AI Copilot"
+            className="p-3 rounded-xl bg-[#E9EAFE] dark:bg-[#262D3F] text-[#6575D8] dark:text-[#929FFF] border border-[#6575D8]/20 dark:border-white/10 hover:bg-[#6575D8]/15 transition-colors cursor-pointer"
+            title="Switch to Text Copilot"
           >
-            <MessageSquare className="w-5 h-5" />
+            <MessageSquare className="w-4 h-4" />
           </button>
         </div>
       </div>

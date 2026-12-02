@@ -2,21 +2,38 @@ import React, { useState } from 'react';
 import {
   Sun,
   Plus,
-  Search,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  Zap,
-  Shield,
   Edit2,
   Trash2,
-  X,
   Download,
   LayoutGrid,
   Table as TableIcon,
+  CheckCircle2,
+  Clock,
+  Zap,
+  MapPin,
+  Wrench,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Project, SystemType, ProjectStatus, ProjectType } from '../../types';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  FilterBar,
+  Modal,
+  EmptyState,
+  corpCardClass,
+  corpSubtleClass,
+  corpInputClass,
+  corpSelectClass,
+  corpLabelClass,
+  corpPrimaryBtnClass,
+  corpSecondaryBtnClass,
+  corpDangerBtnClass,
+  corpTableWrapClass,
+  corpTableHeadClass,
+  corpTableRowClass,
+} from '../ui';
 
 export const ProjectView: React.FC = () => {
   const { projects, customers, employees, addProject, updateProject, deleteProject } = useApp();
@@ -25,7 +42,9 @@ export const ProjectView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [deleteTargetProject, setDeleteTargetProject] = useState<Project | null>(null);
   const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     customerId: '',
@@ -117,7 +136,8 @@ export const ProjectView: React.FC = () => {
 
   const handleExportExcel = () => {
     if (projects.length === 0) {
-      alert('No projects available to export.');
+      setExportNotice('No solar projects available to export right now.');
+      setTimeout(() => setExportNotice(null), 3500);
       return;
     }
 
@@ -170,7 +190,10 @@ export const ProjectView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `UPSW_Solar_Projects_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute(
+      'download',
+      `UPSW_Solar_Projects_Export_${new Date().toISOString().split('T')[0]}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -187,206 +210,230 @@ export const ProjectView: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  const activeCount = projects.filter((p) => p.status === 'Running' || p.status === 'Pending').length;
+  const completedCount = projects.filter((p) => p.status === 'Completed').length;
+  const totalKW = projects.reduce((sum, p) => sum + (Number(p.capacityKW) || 0), 0);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-[#24372D] dark:text-[#E6EEE8] tracking-tight flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] text-[#25845A]">
-              <Sun className="w-5 h-5" />
-            </span>
-            <span>Solar Project Management</span>
-          </h2>
-          <p className="text-xs text-[#68786E] dark:text-[#8E9F94] mt-1 font-medium">
-            Track solar system installations, plant capacity (KW), technicians, and site progress
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        section="Overview"
+        title="Solar Project Management"
+        subtitle="Track solar system installations, plant capacity (KW), technicians, and site progress"
+        actions={
+          <>
+            <button onClick={handleExportExcel} className={corpSecondaryBtnClass}>
+              <Download className="w-4 h-4 text-[#748096] dark:text-[#A2ABC0]" />
+              <span>Export CSV</span>
+            </button>
+            <button onClick={handleOpenAdd} className={corpPrimaryBtnClass}>
+              <Plus className="w-4 h-4" />
+              <span>Create Solar Project</span>
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={handleExportExcel}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] text-[#24372D] dark:text-[#E6EEE8] text-xs font-bold border border-[#D9E2DA] dark:border-[#223328] shadow-[2px_2px_6px_rgba(36,55,45,0.06),-2px_-2px_6px_rgba(255,255,255,0.85)] hover:bg-[#F8FAF8] transition"
-          >
-            <Download className="w-4 h-4 text-[#68786E]" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={handleOpenAdd}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25845A] hover:bg-[#1D7049] text-white font-bold text-xs transition shadow-[0_4px_12px_rgba(37,132,90,0.25)] border border-[#1D7049] active:translate-y-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Create Solar Project</span>
-          </button>
+      {exportNotice && (
+        <div className="px-4 py-3 rounded-xl bg-[#C98218]/10 border border-[#C98218]/25 text-xs font-medium text-[#B67312] dark:text-[#E8B054]">
+          {exportNotice}
         </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <KpiCard
+          label="Active Installations"
+          value={activeCount}
+          subtext="Pending or currently running"
+          icon={<Clock className="w-4 h-4" />}
+          tone="warning"
+        />
+        <KpiCard
+          label="Completed Sites"
+          value={completedCount}
+          subtext="Commissioned & handed over"
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          tone="success"
+        />
+        <KpiCard
+          label="Total Installed Capacity"
+          value={`${totalKW.toLocaleString()} kW`}
+          subtext={`Across ${projects.length} solar projects`}
+          icon={<Zap className="w-4 h-4" />}
+          tone="indigo"
+        />
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[0_4px_12px_rgba(36,55,45,0.07),0_1px_3px_rgba(36,55,45,0.04)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.35)] flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-[#25845A] absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Project ID, Customer, Location..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] text-[#24372D] dark:text-white text-xs shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] focus:border-[#25845A] focus:outline-none transition"
-          />
+      <FilterBar
+        searchQuery={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search Project ID, Customer, Location..."
+      >
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+          {['ALL', 'Pending', 'Running', 'Completed', 'Cancelled'].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                statusFilter === st
+                  ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824] font-semibold'
+                  : 'bg-white dark:bg-[#1A2030] text-[#748096] dark:text-[#A2ABC0] border border-[#20283A]/10 dark:border-white/10 hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-          <div className="flex items-center gap-1.5 overflow-x-auto">
-            {['ALL', 'Pending', 'Running', 'Completed', 'Cancelled'].map((st) => (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                  statusFilter === st
-                    ? 'bg-[#25845A] text-white shadow-[0_2px_6px_rgba(37,132,90,0.3)]'
-                    : 'bg-[#F1F5F1] dark:bg-[#152019] text-[#68786E] dark:text-[#8E9F94] border border-[#D9E2DA] dark:border-[#223328] hover:bg-[#E9EFEA]'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1 bg-[#F1F5F1] dark:bg-[#152019] p-1 rounded-xl border border-[#D9E2DA] dark:border-[#223328]">
-            <button
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg transition ${
-                viewMode === 'table'
-                  ? 'bg-[#25845A] text-white shadow-xs'
-                  : 'text-[#68786E] hover:text-[#24372D]'
-              }`}
-              title="Table View"
-            >
-              <TableIcon className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('card')}
-              className={`p-1.5 rounded-lg transition ${
-                viewMode === 'card'
-                  ? 'bg-[#25845A] text-white shadow-xs'
-                  : 'text-[#68786E] hover:text-[#24372D]'
-              }`}
-              title="Card View"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-          </div>
+        <div className="hidden md:flex items-center gap-1 bg-[#E9EDF5]/75 dark:bg-[#1A2030] p-1 rounded-xl border border-[#20283A]/10 dark:border-white/10">
+          <button
+            type="button"
+            onClick={() => setViewMode('table')}
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              viewMode === 'table'
+                ? 'bg-white dark:bg-[#242C3E] text-[#6575D8] dark:text-[#929FFF] shadow-xs'
+                : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+            }`}
+            title="Table View"
+          >
+            <TableIcon className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('card')}
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              viewMode === 'card'
+                ? 'bg-white dark:bg-[#242C3E] text-[#6575D8] dark:text-[#929FFF] shadow-xs'
+                : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+            }`}
+            title="Card View"
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </button>
         </div>
-      </div>
+      </FilterBar>
 
-      {/* TABLE VIEW */}
-      {viewMode === 'table' ? (
-        <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[0_4px_12px_rgba(36,55,45,0.07),0_1px_3px_rgba(36,55,45,0.04)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.35)] overflow-hidden">
+      {/* DESKTOP TABLE VIEW */}
+      {viewMode === 'table' && (
+        <div className={`hidden md:block ${corpTableWrapClass}`}>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F1] dark:bg-[#152019] text-[#68786E] dark:text-[#8E9F94] text-xs font-bold uppercase tracking-wider border-b border-[#D9E2DA] dark:border-[#223328]">
-                  <th className="p-4">Project ID</th>
-                  <th className="p-4">Customer & Location</th>
-                  <th className="p-4">Capacity & System</th>
-                  <th className="p-4">Panels & Inverter</th>
-                  <th className="p-4">Technician</th>
-                  <th className="p-4">Progress</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-right">Actions</th>
+                <tr className={corpTableHeadClass}>
+                  <th className="px-4 py-3">Project ID</th>
+                  <th className="px-4 py-3">Customer & Location</th>
+                  <th className="px-4 py-3">Capacity & System</th>
+                  <th className="px-4 py-3">Hardware Specs</th>
+                  <th className="px-4 py-3">Technician</th>
+                  <th className="px-4 py-3">Progress</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D9E2DA] dark:divide-[#223328] text-xs text-[#24372D] dark:text-[#E6EEE8]">
+              <tbody className="text-xs text-[#20283A] dark:text-[#F2F4FA]">
                 {filteredProjects.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center py-12 text-[#87938B]">
-                      No solar projects found matching search filter.
+                    <td colSpan={8}>
+                      <EmptyState
+                        icon={<Sun className="w-5 h-5" />}
+                        title="No solar projects found"
+                        description="Try clearing filters or create a new solar project."
+                      />
                     </td>
                   </tr>
                 ) : (
                   filteredProjects.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F8FAF8] dark:hover:bg-[#202E25]/50 transition">
-                      <td className="p-4">
-                        <span className="font-mono text-xs font-black text-[#25845A] dark:text-[#2DA16E] bg-[#DCEBE0] px-2 py-1 rounded-md border border-[#25845A]/20 block w-fit">
+                    <tr key={p.id} className={corpTableRowClass}>
+                      <td className="px-4 py-3.5">
+                        <span className="font-mono text-xs font-semibold text-[#6575D8] dark:text-[#929FFF] bg-[#E9EAFE] dark:bg-[#929FFF]/15 px-2 py-0.5 rounded-md border border-[#6575D8]/15 dark:border-[#929FFF]/20 inline-block">
                           {p.projectId}
                         </span>
-                        <span className="text-[10px] text-[#87938B] mt-1 block">Date: {p.installationDate}</span>
+                        <span className="text-[11px] text-[#748096] dark:text-[#A2ABC0] mt-1 block tabular-nums">
+                          {p.installationDate}
+                        </span>
                       </td>
 
-                      <td className="p-4">
-                        <p className="font-bold text-[#24372D] dark:text-[#E6EEE8] text-sm">{p.customerName}</p>
-                        <p className="text-[11px] text-[#68786E] dark:text-[#8E9F94]">📱 {p.customerMobile}</p>
-                        <p className="text-[11px] text-[#87938B] truncate max-w-xs">📍 {p.location}</p>
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm">
+                          {p.customerName}
+                        </p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] tabular-nums">
+                          {p.customerMobile}
+                        </p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] truncate max-w-[200px]">
+                          {p.location}
+                        </p>
                       </td>
 
-                      <td className="p-4">
-                        <span className="font-black text-[#25845A] dark:text-[#2DA16E] text-sm block">{p.capacityKW} KW</span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#F1F5F1] dark:bg-[#152019] text-[#24372D] dark:text-[#E6EEE8] border border-[#D9E2DA] dark:border-[#223328]">
-                            {p.systemType}
+                      <td className="px-4 py-3.5">
+                        <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm tabular-nums block">
+                          {p.capacityKW} kW
+                        </span>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <StatusBadge variant="neutral">{p.systemType}</StatusBadge>
+                          <span className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                            {p.projectType}
                           </span>
-                          <span className="text-[10px] text-[#87938B]">({p.projectType})</span>
                         </div>
                       </td>
 
-                      <td className="p-4 max-w-xs">
-                        <p className="font-semibold text-[#24372D] dark:text-[#E6EEE8] truncate">
-                          ⚡ {p.panelsCount}x {p.panelModel}
+                      <td className="px-4 py-3.5 max-w-[220px]">
+                        <p className="font-medium text-[#20283A] dark:text-[#F2F4FA] truncate">
+                          {p.panelsCount}x {p.panelModel}
                         </p>
-                        <p className="text-[11px] text-[#87938B] truncate">🔌 {p.inverterModel}</p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] truncate">
+                          Inverter: {p.inverterModel}
+                        </p>
                         {p.batteryModel && (
-                          <p className="text-[11px] text-[#87938B] truncate">
-                            🔋 {p.batteryCount}x {p.batteryModel}
+                          <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] truncate">
+                            Battery: {p.batteryCount}x {p.batteryModel}
                           </p>
                         )}
                       </td>
 
-                      <td className="p-4">
-                        <p className="font-bold text-[#24372D] dark:text-[#E6EEE8]">👨‍🔧 {p.technicianAssigned}</p>
-                        <p className="text-[10px] text-[#87938B]">Warranty: {p.warrantyYears} Years</p>
+                      <td className="px-4 py-3.5">
+                        <p className="font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                          {p.technicianAssigned}
+                        </p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                          Warranty: {p.warrantyYears} yrs
+                        </p>
                       </td>
 
-                      <td className="p-4 min-w-[140px]">
+                      <td className="px-4 py-3.5 min-w-[140px]">
                         <div className="flex justify-between items-center text-[11px] mb-1">
-                          <span className="font-bold text-[#68786E] dark:text-[#8E9F94]">Completion</span>
-                          <span className="font-black text-[#25845A] dark:text-[#2DA16E]">{p.progressPercent}%</span>
+                          <span className="text-[#748096] dark:text-[#A2ABC0]">Progress</span>
+                          <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums">
+                            {p.progressPercent}%
+                          </span>
                         </div>
-                        <div className="w-full h-2 bg-[#F1F5F1] dark:bg-[#152019] border border-[#D9E2DA] dark:border-[#223328] rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#E9EDF5] dark:bg-[#1A2030] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#25845A] transition-all duration-500 rounded-full"
+                            className="h-full bg-[#6575D8] dark:bg-[#929FFF] transition-all duration-300 rounded-full"
                             style={{ width: `${p.progressPercent}%` }}
-                          ></div>
+                          />
                         </div>
                       </td>
 
-                      <td className="p-4">
-                        <span
-                          className={`px-3 py-1 text-[11px] font-bold rounded-full block w-fit ${
-                            p.status === 'Completed'
-                              ? 'bg-[#DCEBE0] text-[#25845A] border border-[#25845A]/25'
-                              : p.status === 'Running'
-                              ? 'bg-[#D99A18]/12 text-[#D99A18] border border-[#D99A18]/25'
-                              : 'bg-[#68786E]/12 text-[#68786E] border border-[#68786E]/25'
-                          }`}
-                        >
-                          {p.status}
-                        </span>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge>{p.status}</StatusBadge>
                       </td>
 
-                      <td className="p-4 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
+                            type="button"
                             onClick={() => handleOpenEdit(p)}
-                            className="p-1.5 rounded-lg text-[#68786E] hover:text-[#25845A] bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[1px_1px_3px_rgba(36,55,45,0.06),-1px_-1px_3px_rgba(255,255,255,0.85)] transition"
+                            className="p-1.5 rounded-lg text-[#748096] dark:text-[#A2ABC0] hover:text-[#6575D8] dark:hover:text-[#929FFF] hover:bg-[#E9EAFE]/60 dark:hover:bg-[#929FFF]/10 border border-transparent hover:border-[#6575D8]/20 transition-colors cursor-pointer"
                             title="Edit Project"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm(`Delete project ${p.projectId}?`)) deleteProject(p.id);
-                            }}
-                            className="p-1.5 rounded-lg text-[#68786E] hover:text-[#D83B3B] bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[1px_1px_3px_rgba(36,55,45,0.06),-1px_-1px_3px_rgba(255,255,255,0.85)] transition"
+                            type="button"
+                            onClick={() => setDeleteTargetProject(p)}
+                            className="p-1.5 rounded-lg text-[#748096] dark:text-[#A2ABC0] hover:text-[#D14D58] dark:hover:text-[#F07882] hover:bg-[#D14D58]/10 border border-transparent hover:border-[#D14D58]/20 transition-colors cursor-pointer"
                             title="Delete Project"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -400,313 +447,343 @@ export const ProjectView: React.FC = () => {
             </table>
           </div>
         </div>
-      ) : (
-        /* CARD VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredProjects.length === 0 ? (
-            <div className="col-span-2 text-center py-16 bg-[#FFFFFF] dark:bg-[#1B2720] rounded-2xl border border-[#D9E2DA] dark:border-[#223328] text-[#87938B] text-xs">
-              No projects found matching search filter.
-            </div>
-          ) : (
-            filteredProjects.map((p) => (
-              <div
-                key={p.id}
-                className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] shadow-[0_4px_12px_rgba(36,55,45,0.07),0_1px_3px_rgba(36,55,45,0.04)] space-y-4"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-black text-[#25845A] dark:text-[#2DA16E] bg-[#DCEBE0] px-2 py-0.5 rounded-md border border-[#25845A]/20">
-                        {p.projectId}
-                      </span>
-                      <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-[#F1F5F1] text-[#24372D] border border-[#D9E2DA]">
-                        {p.systemType}
-                      </span>
-                    </div>
+      )}
 
-                    <h3 className="font-bold text-[#24372D] dark:text-white text-base mt-2">
-                      {p.customerName}
-                    </h3>
-                    <p className="text-xs text-[#68786E]">📍 {p.location}</p>
+      {/* CARD VIEW (Always on mobile, selectable on desktop) */}
+      <div
+        className={`${
+          viewMode === 'card' ? 'grid' : 'grid md:hidden'
+        } grid-cols-1 md:grid-cols-2 gap-4`}
+      >
+        {filteredProjects.length === 0 ? (
+          <div className={`col-span-full ${corpCardClass}`}>
+            <EmptyState
+              icon={<Sun className="w-5 h-5" />}
+              title="No solar projects found"
+              description="Try clearing filters or create a new solar project."
+            />
+          </div>
+        ) : (
+          filteredProjects.map((p) => (
+            <div key={p.id} className={`${corpCardClass} p-5 space-y-4`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs font-semibold text-[#6575D8] dark:text-[#929FFF] bg-[#E9EAFE] dark:bg-[#929FFF]/15 px-2 py-0.5 rounded-md border border-[#6575D8]/15 dark:border-[#929FFF]/20">
+                      {p.projectId}
+                    </span>
+                    <StatusBadge variant="neutral">{p.systemType}</StatusBadge>
                   </div>
 
-                  <span
-                    className={`px-3 py-1 text-xs font-bold rounded-full ${
-                      p.status === 'Completed'
-                        ? 'bg-[#DCEBE0] text-[#25845A] border border-[#25845A]/25'
-                        : p.status === 'Running'
-                        ? 'bg-[#D99A18]/12 text-[#D99A18] border border-[#D99A18]/25'
-                        : 'bg-[#68786E]/12 text-[#68786E] border border-[#68786E]/25'
-                    }`}
-                  >
-                    {p.status}
+                  <h3 className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-base mt-2 truncate">
+                    {p.customerName}
+                  </h3>
+                  <p className="text-xs text-[#748096] dark:text-[#A2ABC0] flex items-center gap-1.5 mt-0.5">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{p.location}</span>
+                  </p>
+                </div>
+
+                <StatusBadge>{p.status}</StatusBadge>
+              </div>
+
+              <div className={`grid grid-cols-3 gap-2 p-3 ${corpSubtleClass} text-center text-xs`}>
+                <div>
+                  <p className="text-[10px] text-[#748096] dark:text-[#A2ABC0] uppercase font-semibold">
+                    Capacity
+                  </p>
+                  <p className="font-semibold text-[#6575D8] dark:text-[#929FFF] tabular-nums mt-0.5">
+                    {p.capacityKW} kW
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#748096] dark:text-[#A2ABC0] uppercase font-semibold">
+                    Panels
+                  </p>
+                  <p className="font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums mt-0.5">
+                    {p.panelsCount} Nos
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#748096] dark:text-[#A2ABC0] uppercase font-semibold">
+                    Warranty
+                  </p>
+                  <p className="font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums mt-0.5">
+                    {p.warrantyYears} Yrs
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-xs space-y-1 text-[#748096] dark:text-[#A2ABC0]">
+                <p>
+                  <span className="font-medium text-[#20283A] dark:text-[#F2F4FA]">Panel:</span>{' '}
+                  {p.panelModel}
+                </p>
+                <p>
+                  <span className="font-medium text-[#20283A] dark:text-[#F2F4FA]">Inverter:</span>{' '}
+                  {p.inverterModel}
+                </p>
+                {p.batteryModel && (
+                  <p>
+                    <span className="font-medium text-[#20283A] dark:text-[#F2F4FA]">Battery:</span>{' '}
+                    {p.batteryCount}x {p.batteryModel}
+                  </p>
+                )}
+                <p className="flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 shrink-0" />
+                  <span>{p.technicianAssigned}</span>
+                </p>
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-[#20283A]/10 dark:border-white/10">
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#748096] dark:text-[#A2ABC0]">Installation Progress</span>
+                  <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums">
+                    {p.progressPercent}%
                   </span>
                 </div>
-
-                {/* Specs Badge */}
-                <div className="grid grid-cols-3 gap-2 p-3 bg-[#F1F5F1] dark:bg-[#152019] rounded-xl text-center text-xs border border-[#D9E2DA] dark:border-[#223328]">
-                  <div>
-                    <p className="text-[10px] text-[#87938B] uppercase font-bold">Capacity</p>
-                    <p className="font-black text-[#25845A] dark:text-[#2DA16E]">{p.capacityKW} KW</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-[#87938B] uppercase font-bold">Panels</p>
-                    <p className="font-bold text-[#24372D] dark:text-white">{p.panelsCount} Nos</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-[#87938B] uppercase font-bold">Warranty</p>
-                    <p className="font-bold text-[#24372D] dark:text-white">{p.warrantyYears} Yrs</p>
-                  </div>
-                </div>
-
-                {/* Detailed Specs */}
-                <div className="text-xs space-y-1 text-[#24372D] dark:text-[#E6EEE8]">
-                  <p>⚡ <span className="font-bold">Panel:</span> {p.panelModel}</p>
-                  <p>🔌 <span className="font-bold">Inverter:</span> {p.inverterModel}</p>
-                  {p.batteryModel && (
-                    <p>🔋 <span className="font-bold">Battery:</span> {p.batteryCount}x {p.batteryModel}</p>
-                  )}
-                  <p>🏗️ <span className="font-bold">Structure:</span> {p.structureType}</p>
-                  <p>👨‍🔧 <span className="font-bold">Technician:</span> {p.technicianAssigned}</p>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="space-y-1 pt-2 border-t border-[#D9E2DA] dark:border-[#223328]">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-bold text-[#68786E]">Installation Progress</span>
-                    <span className="font-black text-[#25845A]">{p.progressPercent}%</span>
-                  </div>
-                  <div className="w-full h-2 bg-[#F1F5F1] rounded-full overflow-hidden border border-[#D9E2DA]">
-                    <div
-                      className="h-full bg-[#25845A] transition-all duration-500 rounded-full"
-                      style={{ width: `${p.progressPercent}%` }}
-                    ></div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-[10px] text-[#87938B] font-mono">Date: {p.installationDate}</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleOpenEdit(p)}
-                      className="p-1.5 rounded-lg text-[#68786E] hover:text-[#25845A] bg-[#FFFFFF] border border-[#D9E2DA] shadow-xs transition"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (confirm(`Delete project ${p.projectId}?`)) deleteProject(p.id);
-                      }}
-                      className="p-1.5 rounded-lg text-[#68786E] hover:text-[#D83B3B] bg-[#FFFFFF] border border-[#D9E2DA] shadow-xs transition"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                <div className="w-full h-1.5 bg-[#E9EDF5] dark:bg-[#1A2030] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#6575D8] dark:bg-[#929FFF] transition-all duration-300 rounded-full"
+                    style={{ width: `${p.progressPercent}%` }}
+                  />
                 </div>
               </div>
-            ))
-          )}
-        </div>
-      )}
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] text-[#748096] dark:text-[#A2ABC0] font-mono">
+                  {p.installationDate}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(p)}
+                    className={`${corpSecondaryBtnClass} px-2.5 py-1.5 text-xs`}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTargetProject(p)}
+                    className="p-1.5 rounded-lg border border-[#D14D58]/25 text-[#D14D58] dark:text-[#F07882] hover:bg-[#D14D58]/10 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
 
       {/* CREATE / EDIT PROJECT MODAL */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in overflow-y-auto">
-          <div className="w-full max-w-3xl bg-[#FFFFFF] dark:bg-[#1B2720] rounded-3xl shadow-[0_12px_36px_rgba(36,55,45,0.12)] border border-[#D9E2DA] dark:border-[#223328] overflow-hidden my-6">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#D9E2DA] dark:border-[#223328] bg-[#F1F5F1] dark:bg-[#152019]">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2720] border border-[#D9E2DA] dark:border-[#223328] text-[#25845A]">
-                  <Sun className="w-4 h-4" />
-                </span>
-                <h3 className="text-base font-bold text-[#24372D] dark:text-white">
-                  {editingProject ? 'Edit Solar Project' : 'Create Solar Installation Project'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-xl text-[#68786E] hover:text-[#24372D]"
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingProject ? 'Edit Solar Project' : 'Create Solar Installation Project'}
+        subtitle="Configure system capacity, hardware models, technician assignment, and progress"
+        maxWidthClass="max-w-3xl"
+      >
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={corpLabelClass}>Select Customer *</label>
+              <select
+                required
+                value={formData.customerId}
+                onChange={(e) => {
+                  const cust = customers.find((c) => c.id === e.target.value);
+                  if (cust) {
+                    setFormData({
+                      ...formData,
+                      customerId: cust.id,
+                      customerName: cust.name,
+                      customerMobile: cust.mobile,
+                      projectType: cust.projectType,
+                      location: `${cust.district}, ${cust.state}`,
+                    });
+                  }
+                }}
+                className={corpSelectClass}
               >
-                <X className="w-5 h-5" />
-              </button>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.id} - {c.district})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Select Customer *
-                  </label>
-                  <select
-                    required
-                    value={formData.customerId}
-                    onChange={(e) => {
-                      const cust = customers.find((c) => c.id === e.target.value);
-                      if (cust) {
-                        setFormData({
-                          ...formData,
-                          customerId: cust.id,
-                          customerName: cust.name,
-                          customerMobile: cust.mobile,
-                          projectType: cust.projectType,
-                          location: `${cust.district}, ${cust.state}`,
-                        });
-                      }
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  >
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.id} - {c.district})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div>
+              <label className={corpLabelClass}>System Configuration</label>
+              <select
+                value={formData.systemType}
+                onChange={(e) =>
+                  setFormData({ ...formData, systemType: e.target.value as SystemType })
+                }
+                className={corpSelectClass}
+              >
+                <option value="On Grid">On Grid</option>
+                <option value="Off Grid">Off Grid</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    System Configuration
-                  </label>
-                  <select
-                    value={formData.systemType}
-                    onChange={(e) => setFormData({ ...formData, systemType: e.target.value as SystemType })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  >
-                    <option value="On Grid">On Grid</option>
-                    <option value="Off Grid">Off Grid</option>
-                    <option value="Hybrid">Hybrid</option>
-                  </select>
-                </div>
+            <div>
+              <label className={corpLabelClass}>Plant Capacity (KW)</label>
+              <input
+                type="number"
+                min={1}
+                value={formData.capacityKW}
+                onChange={(e) => setFormData({ ...formData, capacityKW: Number(e.target.value) })}
+                className={`${corpInputClass} font-semibold tabular-nums`}
+              />
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Plant Capacity (KW)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.capacityKW}
-                    onChange={(e) => setFormData({ ...formData, capacityKW: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A] font-black"
-                  />
-                </div>
+            <div>
+              <label className={corpLabelClass}>Panels Count</label>
+              <input
+                type="number"
+                min={1}
+                value={formData.panelsCount}
+                onChange={(e) => setFormData({ ...formData, panelsCount: Number(e.target.value) })}
+                className={`${corpInputClass} tabular-nums`}
+              />
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Panels Count
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.panelsCount}
-                    onChange={(e) => setFormData({ ...formData, panelsCount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  />
-                </div>
+            <div>
+              <label className={corpLabelClass}>Solar Panel Model</label>
+              <input
+                type="text"
+                value={formData.panelModel}
+                onChange={(e) => setFormData({ ...formData, panelModel: e.target.value })}
+                className={corpInputClass}
+              />
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Solar Panel Model
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.panelModel}
-                    onChange={(e) => setFormData({ ...formData, panelModel: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  />
-                </div>
+            <div>
+              <label className={corpLabelClass}>Inverter Model</label>
+              <input
+                type="text"
+                value={formData.inverterModel}
+                onChange={(e) => setFormData({ ...formData, inverterModel: e.target.value })}
+                className={corpInputClass}
+              />
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Inverter Model
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.inverterModel}
-                    onChange={(e) => setFormData({ ...formData, inverterModel: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  />
-                </div>
+            <div>
+              <label className={corpLabelClass}>Assigned Technician</label>
+              <select
+                value={formData.technicianAssigned}
+                onChange={(e) =>
+                  setFormData({ ...formData, technicianAssigned: e.target.value })
+                }
+                className={corpSelectClass}
+              >
+                {employees.map((emp) => (
+                  <option key={emp.id} value={emp.name}>
+                    {emp.name} ({emp.designation})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Assigned Technician
-                  </label>
-                  <select
-                    value={formData.technicianAssigned}
-                    onChange={(e) => setFormData({ ...formData, technicianAssigned: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  >
-                    {employees.map((emp) => (
-                      <option key={emp.id} value={emp.name}>
-                        {emp.name} ({emp.designation})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div>
+              <label className={corpLabelClass}>Project Status</label>
+              <select
+                value={formData.status}
+                onChange={(e) =>
+                  setFormData({ ...formData, status: e.target.value as ProjectStatus })
+                }
+                className={corpSelectClass}
+              >
+                <option value="Pending">Pending</option>
+                <option value="Running">Running</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Project Status
-                  </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as ProjectStatus })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="Running">Running</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Cancelled">Cancelled</option>
-                  </select>
-                </div>
+            <div>
+              <label className={corpLabelClass}>
+                Completion Progress ({formData.progressPercent}%)
+              </label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={formData.progressPercent}
+                onChange={(e) =>
+                  setFormData({ ...formData, progressPercent: Number(e.target.value) })
+                }
+                className="w-full accent-[#6575D8] dark:accent-[#929FFF] mt-2"
+              />
+            </div>
 
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Completion Progress ({formData.progressPercent}%)
-                  </label>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={formData.progressPercent}
-                    onChange={(e) => setFormData({ ...formData, progressPercent: Number(e.target.value) })}
-                    className="w-full accent-[#25845A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#24372D] dark:text-[#E6EEE8] mb-1">
-                    Installation Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.installationDate}
-                    onChange={(e) => setFormData({ ...formData, installationDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(36,55,45,0.05),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.85)] border border-[#D9E2DA] dark:border-[#223328] text-[#24372D] dark:text-[#E6EEE8] outline-none focus:border-[#25845A]"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#D9E2DA] dark:border-[#223328] flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#F1F5F1] dark:bg-[#152019] text-[#68786E] dark:text-[#8E9F94] font-bold border border-[#D9E2DA] dark:border-[#223328]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#25845A] hover:bg-[#1D7049] text-white font-bold transition shadow-[0_4px_12px_rgba(37,132,90,0.25)]"
-                >
-                  Save Solar Project
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className={corpLabelClass}>Installation Date</label>
+              <input
+                type="date"
+                value={formData.installationDate}
+                onChange={(e) => setFormData({ ...formData, installationDate: e.target.value })}
+                className={corpInputClass}
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="pt-4 border-t border-[#20283A]/10 dark:border-white/10 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={corpSecondaryBtnClass}
+            >
+              Cancel
+            </button>
+            <button type="submit" className={corpPrimaryBtnClass}>
+              Save Solar Project
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(deleteTargetProject)}
+        onClose={() => setDeleteTargetProject(null)}
+        title="Delete Solar Project?"
+        maxWidthClass="max-w-sm"
+        footer={
+          deleteTargetProject && (
+            <>
+              <button
+                type="button"
+                onClick={() => setDeleteTargetProject(null)}
+                className={corpSecondaryBtnClass}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteProject(deleteTargetProject.id);
+                  setDeleteTargetProject(null);
+                }}
+                className={corpDangerBtnClass}
+              >
+                Delete Project
+              </button>
+            </>
+          )
+        }
+      >
+        <p className="text-xs text-[#748096] dark:text-[#A2ABC0] leading-relaxed">
+          Are you sure you want to delete project{' '}
+          <strong className="text-[#20283A] dark:text-[#F2F4FA]">
+            {deleteTargetProject?.projectId}
+          </strong>
+          ? This action cannot be undone.
+        </p>
+      </Modal>
     </div>
   );
 };

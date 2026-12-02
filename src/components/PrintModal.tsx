@@ -62,8 +62,8 @@ export const PrintModal: React.FC = () => {
     );
 
     return (
-      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
-        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-slate-900 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-800 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
+      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#141824]/75 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
+        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-[#1A2030] rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-white/15 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
           <GSTTaxInvoice
             invoice={liveInvoice}
             companySettings={companySettings}
@@ -80,8 +80,8 @@ export const PrintModal: React.FC = () => {
   if (type === 'quotation') {
     const cust = customers?.find((c) => c.id === payload.customerId) || null;
     return (
-      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
-        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-slate-900 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-800 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
+      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#141824]/75 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
+        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-[#1A2030] rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-white/15 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
           <GSTQuotationDocument
             quotation={payload}
             companySettings={companySettings}
@@ -123,21 +123,21 @@ export const PrintModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:overflow-visible">
-      <div className="w-full max-w-4xl bg-white text-slate-900 rounded-3xl shadow-2xl overflow-hidden my-6 border border-slate-200 flex flex-col max-h-[92vh] print:max-h-none print:border-0 print:shadow-none print:my-0 print:rounded-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141824]/70 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:overflow-visible">
+      <div className="w-full max-w-4xl bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden my-6 border border-white/80 flex flex-col max-h-[92vh] print:max-h-none print:border-0 print:shadow-none print:my-0 print:rounded-none">
         {/* Top Header Bar (Hidden when printing) */}
-        <div className="no-print bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800 flex-shrink-0">
+        <div className="no-print bg-[#141824] text-[#F2F4FA] px-6 py-3.5 flex items-center justify-between border-b border-white/10 flex-shrink-0">
           <div>
-            <h3 className="text-sm font-bold flex items-center gap-2">
-              <Printer className="w-4 h-4 text-blue-400" />
-              <span>Tax Document Preview - {type.replace('_', ' ').toUpperCase()}</span>
+            <h3 className="text-sm font-semibold text-[#F2F4FA] flex items-center gap-2">
+              <Printer className="w-4 h-4 text-[#929FFF]" />
+              <span>Document Preview - {type.replace('_', ' ').toUpperCase()}</span>
             </h3>
-            <p className="text-xs text-slate-400">GST Compliant A4 High Resolution Printable Format</p>
+            <p className="text-xs text-[#A2ABC0]">GST Compliant A4 Printable Format</p>
           </div>
 
           <button
             onClick={() => setPrintData(null)}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            className="p-1.5 rounded-xl text-[#A2ABC0] hover:text-[#F2F4FA] hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -653,28 +653,28 @@ export const PrintModal: React.FC = () => {
           )}
         </div>
 
-        {/* PROMINENT BOTTOM ACTION BAR (Print and Save buttons at bottom) */}
-        <div className="no-print bg-slate-100 dark:bg-slate-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-700 flex-shrink-0">
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <CheckCircle className="w-4 h-4 text-emerald-500" />
+        {/* PROMINENT BOTTOM ACTION BAR */}
+        <div className="no-print bg-[#F3F5F9] dark:bg-[#1A2030] px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#20283A]/10 dark:border-white/10 flex-shrink-0">
+          <div className="text-xs text-[#748096] dark:text-[#A2ABC0] flex items-center gap-1.5">
+            <CheckCircle className="w-4 h-4 text-[#55AFA5] dark:text-[#70C6B8]" />
             <span>Ready to Print / Save to Device</span>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             <button
               onClick={handleSaveInvoiceData}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition shadow-xs"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] hover:bg-[#E9EAFE] dark:hover:bg-[#2D3750] text-[#20283A] dark:text-[#F2F4FA] font-semibold text-xs border border-[#20283A]/10 dark:border-white/10 transition-colors cursor-pointer"
             >
-              <Save className="w-4 h-4 text-slate-700" />
-              <span>Save Invoice Data</span>
+              <Save className="w-4 h-4 text-[#748096] dark:text-[#A2ABC0]" />
+              <span>Save Data</span>
             </button>
 
             <button
               onClick={handlePrint}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-lg shadow-blue-600/25"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-[#6575D8] hover:bg-[#5262C4] dark:bg-[#929FFF] dark:hover:bg-[#AAB4FF] text-white dark:text-[#141824] font-semibold text-xs transition-colors shadow-[0_4px_12px_rgba(101,117,216,0.25)] cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print Tax Invoice / Download PDF</span>
+              <span>Print / Download PDF</span>
             </button>
           </div>
         </div>

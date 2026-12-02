@@ -6,28 +6,17 @@ import {
   Building2,
   Wallet,
   Plus,
-  Search,
-  Filter,
   Download,
-  Printer,
-  Calendar,
   AlertCircle,
   AlertTriangle,
-  CheckCircle2,
   TrendingUp,
   TrendingDown,
-  FileSpreadsheet,
   Clock,
   RotateCcw,
   Receipt,
-  Layers,
-  Sparkles,
-  HelpCircle,
-  ChevronRight,
   FileText,
-  Tag,
-  ArrowDownLeft,
-  ShieldCheck,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -38,18 +27,11 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  AreaChart,
-  Area,
-  PieChart,
-  Pie,
-  Cell
 } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import {
   CashInTransaction,
   CashOutTransaction,
-  CashBankAccount,
-  AccountingPaymentMethod,
   ChequeStatus,
 } from '../../types';
 import { RecordCashInModal } from './RecordCashInModal';
@@ -58,6 +40,22 @@ import { AccountTransferModal } from './AccountTransferModal';
 import { AddAccountModal } from './AddAccountModal';
 import { ChequeClearingModal } from './ChequeClearingModal';
 import { ReverseTransactionModal } from './ReverseTransactionModal';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  FilterBar,
+  EmptyState,
+  corpCardClass,
+  corpSubtleClass,
+  corpSelectClass,
+  corpPrimaryBtnClass,
+  corpSecondaryBtnClass,
+  corpDangerBtnClass,
+  corpTableWrapClass,
+  corpTableHeadClass,
+  corpTableRowClass,
+} from '../ui';
 
 type AccountingTab =
   | 'overview'
@@ -75,28 +73,23 @@ export const AccountingView: React.FC = () => {
     cashInTransactions,
     cashOutTransactions,
     accountTransfers,
-    projects,
     invoices,
     purchases,
-    expenses,
     customers,
     getAccountCalculatedBalance,
     totalAvailableCash,
-    reverseTransaction,
-    setPrintData,
+    isDarkMode,
   } = useApp();
 
-  // Active sub-tab
   const [activeTab, setActiveTab] = useState<AccountingTab>('overview');
-
-  // Filters
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
+  const [selectedProjectId] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [cashInSourceFilter, setCashInSourceFilter] = useState<'all' | 'billing-advances' | 'direct'>('all');
+  const [cashInSourceFilter, setCashInSourceFilter] = useState<
+    'all' | 'billing-advances' | 'direct'
+  >('all');
 
-  // Modals state
   const [cashInModalOpen, setCashInModalOpen] = useState(false);
   const [cashOutModalOpen, setCashOutModalOpen] = useState(false);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -117,12 +110,10 @@ export const AccountingView: React.FC = () => {
     transaction: CashInTransaction | CashOutTransaction | null;
   } | null>(null);
 
-  // Quick GST Modal state
   const [defaultCashOutCat, setDefaultCashOutCat] = useState<any>(undefined);
   const [defaultCashOutPaidTo, setDefaultCashOutPaidTo] = useState<string | undefined>(undefined);
   const [defaultCashOutAmount, setDefaultCashOutAmount] = useState<number | undefined>(undefined);
 
-  // Date Filtering Helper
   const isWithinDateFilter = (dateStr: string) => {
     if (!dateStr || dateFilter === 'all') return true;
     const itemDate = new Date(dateStr);
@@ -138,7 +129,10 @@ export const AccountingView: React.FC = () => {
       return itemDate >= startOfWeek;
     }
     if (dateFilter === 'month') {
-      return itemDate.getMonth() === now.getMonth() && itemDate.getFullYear() === now.getFullYear();
+      return (
+        itemDate.getMonth() === now.getMonth() &&
+        itemDate.getFullYear() === now.getFullYear()
+      );
     }
     if (dateFilter === 'last_month') {
       const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -149,20 +143,21 @@ export const AccountingView: React.FC = () => {
     }
     if (dateFilter === 'fy') {
       const currentYear = now.getFullYear();
-      const fyStart = now.getMonth() >= 3 ? new Date(currentYear, 3, 1) : new Date(currentYear - 1, 3, 1);
+      const fyStart =
+        now.getMonth() >= 3
+          ? new Date(currentYear, 3, 1)
+          : new Date(currentYear - 1, 3, 1);
       return itemDate >= fyStart;
     }
     return true;
   };
 
-  // Filtered Cash In
   const filteredCashIn = useMemo(() => {
     return cashInTransactions.filter((tx) => {
       if (!isWithinDateFilter(tx.date)) return false;
       if (selectedAccountId !== 'all' && tx.accountId !== selectedAccountId) return false;
       if (selectedProjectId !== 'all' && tx.projectId !== selectedProjectId) return false;
 
-      // Source Filter (All vs Billing & Invoices Advance vs Direct)
       const isBillingAdvance =
         tx.sourceModule === 'billing' ||
         tx.sourceType === 'Advance from Customer' ||
@@ -187,9 +182,15 @@ export const AccountingView: React.FC = () => {
       }
       return true;
     });
-  }, [cashInTransactions, dateFilter, selectedAccountId, selectedProjectId, searchTerm, cashInSourceFilter]);
+  }, [
+    cashInTransactions,
+    dateFilter,
+    selectedAccountId,
+    selectedProjectId,
+    searchTerm,
+    cashInSourceFilter,
+  ]);
 
-  // Billing Advances Specific Metrics
   const totalBillingAdvances = useMemo(() => {
     return cashInTransactions
       .filter(
@@ -213,7 +214,6 @@ export const AccountingView: React.FC = () => {
     ).length;
   }, [cashInTransactions]);
 
-  // Filtered Cash Out
   const filteredCashOut = useMemo(() => {
     return cashOutTransactions.filter((tx) => {
       if (!isWithinDateFilter(tx.date)) return false;
@@ -233,7 +233,6 @@ export const AccountingView: React.FC = () => {
     });
   }, [cashOutTransactions, dateFilter, selectedAccountId, selectedProjectId, searchTerm]);
 
-  // Metrics (Strictly calculated from confirmed transactions)
   const totalCashInAmount = useMemo(() => {
     return filteredCashIn
       .filter((tx) => tx.status === 'Confirmed')
@@ -260,7 +259,6 @@ export const AccountingView: React.FC = () => {
 
   const netCashFlow = totalCashInAmount - totalCashOutAmount;
 
-  // Check if any account is below alert limit
   const lowBalanceAccounts = useMemo(() => {
     return accounts.filter((acc) => {
       const bal = getAccountCalculatedBalance(acc.id);
@@ -268,13 +266,15 @@ export const AccountingView: React.FC = () => {
     });
   }, [accounts, getAccountCalculatedBalance]);
 
-  // Monthly Cash Flow Chart data (last 6 months)
   const chartData = useMemo(() => {
-    const monthsMap: Record<string, { month: string; cashIn: number; cashOut: number; net: number }> = {};
+    const monthsMap: Record<
+      string,
+      { month: string; cashIn: number; cashOut: number; net: number }
+    > = {};
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = d.toISOString().slice(0, 7); // YYYY-MM
+      const key = d.toISOString().slice(0, 7);
       const label = d.toLocaleDateString('default', { month: 'short', year: '2-digit' });
       monthsMap[key] = { month: label, cashIn: 0, cashOut: 0, net: 0 };
     }
@@ -302,7 +302,6 @@ export const AccountingView: React.FC = () => {
     return Object.values(monthsMap);
   }, [cashInTransactions, cashOutTransactions]);
 
-  // Cheques tracking count
   const pendingChequesIn = cashInTransactions.filter(
     (tx) => tx.paymentMethod === 'Cheque' && tx.chequeStatus === 'Pending'
   );
@@ -310,36 +309,37 @@ export const AccountingView: React.FC = () => {
     (tx) => tx.paymentMethod === 'Cheque' && tx.chequeStatus === 'Pending'
   );
 
-  // GST Calculations
   const gstMetrics = useMemo(() => {
-    // Output GST from Invoices (CGST + SGST + IGST)
-    const outputGst = invoices.reduce((acc, inv) => {
-      return acc + (Number(inv.taxTotal) || 0);
-    }, 0);
-
-    // Input Tax Credit (ITC) from Purchases
-    const inputGst = purchases.reduce((acc, pur) => {
-      return acc + (Number(pur.totalGst || pur.totalTax) || 0);
-    }, 0);
-
-    // Total GST paid via Cash Out
+    const outputGst = invoices.reduce((acc, inv) => acc + (Number(inv.taxTotal) || 0), 0);
+    const inputGst = purchases.reduce(
+      (acc, pur) => acc + (Number(pur.totalGst || pur.totalTax) || 0),
+      0
+    );
     const gstPaid = cashOutTransactions
       .filter((tx) => tx.category === 'GST Payment' && tx.status === 'Paid')
       .reduce((acc, tx) => acc + Number(tx.amount), 0);
-
     const netPayable = Math.max(0, outputGst - inputGst - gstPaid);
-
     return { outputGst, inputGst, gstPaid, netPayable };
   }, [invoices, purchases, cashOutTransactions]);
 
-  // Export CSV handler
   const handleExportCSV = (type: 'cash-in' | 'cash-out') => {
     let headers: string[] = [];
     let rows: string[][] = [];
     let filename = '';
 
     if (type === 'cash-in') {
-      headers = ['Date', 'Time', 'From Whom', 'Category', 'Ref No', 'Project', 'Account', 'Method', 'Amount', 'Status'];
+      headers = [
+        'Date',
+        'Time',
+        'From Whom',
+        'Category',
+        'Ref No',
+        'Project',
+        'Account',
+        'Method',
+        'Amount',
+        'Status',
+      ];
       rows = filteredCashIn.map((tx) => [
         tx.date,
         tx.time || '',
@@ -354,7 +354,18 @@ export const AccountingView: React.FC = () => {
       ]);
       filename = `Cash_In_Ledger_${new Date().toISOString().slice(0, 10)}.csv`;
     } else {
-      headers = ['Date', 'Time', 'Paid To', 'Category', 'Ref No', 'Project', 'Account', 'Method', 'Amount', 'Status'];
+      headers = [
+        'Date',
+        'Time',
+        'Paid To',
+        'Category',
+        'Ref No',
+        'Project',
+        'Account',
+        'Method',
+        'Amount',
+        'Status',
+      ];
       rows = filteredCashOut.map((tx) => [
         tx.date,
         tx.time || '',
@@ -381,7 +392,6 @@ export const AccountingView: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  // Quick Open GST Payment modal
   const handleOpenGstPayment = () => {
     setDefaultCashOutCat('GST Payment');
     setDefaultCashOutPaidTo('GST Portal / Government of India');
@@ -389,360 +399,214 @@ export const AccountingView: React.FC = () => {
     setCashOutModalOpen(true);
   };
 
+  const tabItems: { id: AccountingTab; label: string; badge?: number }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'cash-in', label: 'Cash In Ledger', badge: filteredCashIn.length },
+    { id: 'cash-out', label: 'Cash Out Ledger', badge: filteredCashOut.length },
+    { id: 'accounts', label: 'Bank & Cash Accounts', badge: accounts.length },
+    {
+      id: 'cheques',
+      label: 'Cheque Desk',
+      badge: pendingChequesIn.length + pendingChequesOut.length,
+    },
+    { id: 'gst', label: 'GST Settlement' },
+  ];
+
+  const recentFeed = useMemo(() => {
+    return [
+      ...cashInTransactions.map((tx) => ({ ...tx, kind: 'in' as const })),
+      ...cashOutTransactions.map((tx) => ({ ...tx, kind: 'out' as const })),
+    ]
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt || b.date).getTime() -
+          new Date(a.createdAt || a.date).getTime()
+      )
+      .slice(0, 8);
+  }, [cashInTransactions, cashOutTransactions]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* View Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[3px_3px_7px_rgba(175,188,177,0.5),-3px_-3px_7px_rgba(255,255,255,0.8)] dark:shadow-[3px_3px_7px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] text-[#25845A] dark:text-[#4ADE80]">
-              <Building2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-black text-[#26372D] dark:text-[#E5ECE7] tracking-tight">
-                Accounting & GST Management
-              </h1>
-              <p className="text-xs text-[#728078] dark:text-[#98A79D] font-medium mt-0.5">
-                Connected Cash In / Cash Out system with real-time bank ledger & GST reconciliation
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        section="Finance & Ledger"
+        title="Accounting & GST Management"
+        subtitle="Connected Cash In / Cash Out ledger with real-time bank balances, cheque tracking, and GST reconciliation."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setTransferModalOpen(true)}
+              className={corpSecondaryBtnClass}
+            >
+              <ArrowLeftRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+              <span>Contra Transfer</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDefaultCashOutCat(undefined);
+                setDefaultCashOutPaidTo(undefined);
+                setDefaultCashOutAmount(undefined);
+                setCashOutModalOpen(true);
+              }}
+              className={corpDangerBtnClass}
+            >
+              <ArrowUpRight className="w-4 h-4" />
+              <span>Record Cash Out</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCashInModalOpen(true)}
+              className={corpPrimaryBtnClass}
+            >
+              <ArrowDownRight className="w-4 h-4" />
+              <span>Record Cash In</span>
+            </button>
+          </>
+        }
+      />
 
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => setTransferModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[3px_3px_7px_rgba(175,188,177,0.5),-3px_-3px_7px_rgba(255,255,255,0.8)] dark:shadow-[3px_3px_7px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] hover:shadow-[1px_1px_3px_rgba(175,188,177,0.5),-1px_-1px_3px_rgba(255,255,255,0.8)] active:shadow-[inset_2px_2px_4px_rgba(175,188,177,0.5),inset_-2px_-2px_4px_rgba(255,255,255,0.8)] text-[#26372D] dark:text-[#E5ECE7] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 transition"
-          >
-            <ArrowLeftRight className="w-4 h-4 text-[#25845A] dark:text-[#4ADE80]" />
-            <span>Contra Transfer</span>
-          </button>
-          <button
-            onClick={() => {
-              setDefaultCashOutCat(undefined);
-              setDefaultCashOutPaidTo(undefined);
-              setDefaultCashOutAmount(undefined);
-              setCashOutModalOpen(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-[3px_3px_8px_rgba(225,29,72,0.35)] transition"
-          >
-            <ArrowUpRight className="w-4 h-4" />
-            <span>- Record Cash Out</span>
-          </button>
-          <button
-            onClick={() => setCashInModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-[#25845A] hover:bg-[#1E6B49] text-white shadow-[3px_3px_8px_rgba(37,132,90,0.35)] transition"
-          >
-            <ArrowDownRight className="w-4 h-4" />
-            <span>+ Record Cash In</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Low Balance Alert Banner */}
       {lowBalanceAccounts.length > 0 && (
-        <div className="p-4 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[4px_4px_10px_rgba(175,188,177,0.45),-4px_-4px_10px_rgba(255,255,255,0.75)] border border-amber-500/40 flex items-center justify-between gap-3 text-amber-800 dark:text-amber-300">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="text-xs">
-              <span className="font-bold">Low Balance Warning: </span>
-              {lowBalanceAccounts.map((a) => `${a.name} (₹${(getAccountCalculatedBalance(a.id) || 0).toLocaleString('en-IN')})`).join(', ')}{' '}
-              is below minimum threshold!
-            </div>
+        <div className="px-4 py-3 rounded-2xl bg-[#FEF5E4]/85 dark:bg-[#E8B054]/12 border border-[#C98218]/25 dark:border-[#E8B054]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5 text-[#20283A] dark:text-[#F2F4FA]">
+            <AlertTriangle className="w-4 h-4 text-[#B67312] dark:text-[#E8B054] shrink-0" />
+            <span>
+              <strong className="font-semibold">Low Balance Warning:</strong>{' '}
+              {lowBalanceAccounts
+                .map(
+                  (a) =>
+                    `${a.name} (₹${(getAccountCalculatedBalance(a.id) || 0).toLocaleString('en-IN')})`
+                )
+                .join(', ')}{' '}
+              is below the configured minimum threshold.
+            </span>
           </div>
           <button
+            type="button"
             onClick={() => setActiveTab('accounts')}
-            className="text-xs font-bold underline flex-shrink-0 hover:text-amber-900 dark:hover:text-amber-100"
+            className="text-xs font-semibold text-[#5262C4] dark:text-[#929FFF] hover:underline shrink-0 text-left cursor-pointer"
           >
             Review Accounts &rarr;
           </button>
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          1. PROMINENT CASH IN & CASH OUT TOP HERO SECTIONS
-         ───────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* PROMINENT CASH IN CARD */}
-        <div
-          onClick={() => setActiveTab('cash-in')}
-          className="cursor-pointer relative overflow-hidden p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#25845A]/30 hover:border-[#25845A] transition group"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="p-2.5 rounded-2xl bg-[#25845A] text-white shadow-md shadow-[#25845A]/30 group-hover:scale-110 transition duration-200">
-                <ArrowDownRight className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#25845A] dark:text-[#4ADE80]">
-                  CASH IN
-                </span>
-                <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Total Money Inflow</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 text-[10px] font-extrabold rounded-full bg-[#25845A]/10 text-[#25845A] dark:text-[#4ADE80] border border-[#25845A]/20">
-              {filteredCashIn.length} txns
-            </span>
-          </div>
-          <div className="space-y-1">
-            <div className="text-2xl lg:text-3xl font-black text-[#26372D] dark:text-[#E5ECE7] tracking-tight">
-              ₹{totalCashInAmount.toLocaleString('en-IN')}
-            </div>
-            {pendingCashInAmount > 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                <span>₹{pendingCashInAmount.toLocaleString('en-IN')} pending clearance</span>
-              </p>
-            )}
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 flex items-center justify-between text-xs text-[#25845A] dark:text-[#4ADE80] font-bold">
-            <span>View Inward Ledger</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
-          </div>
-        </div>
-
-        {/* PROMINENT CASH OUT CARD */}
-        <div
-          onClick={() => setActiveTab('cash-out')}
-          className="cursor-pointer relative overflow-hidden p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-rose-500/30 hover:border-rose-500 transition group"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="p-2.5 rounded-2xl bg-rose-600 text-white shadow-md shadow-rose-600/30 group-hover:scale-110 transition duration-200">
-                <ArrowUpRight className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
-                  CASH OUT
-                </span>
-                <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Total Money Outflow</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 text-[10px] font-extrabold rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-              {filteredCashOut.length} txns
-            </span>
-          </div>
-          <div className="space-y-1">
-            <div className="text-2xl lg:text-3xl font-black text-[#26372D] dark:text-[#E5ECE7] tracking-tight">
-              ₹{totalCashOutAmount.toLocaleString('en-IN')}
-            </div>
-            {pendingCashOutAmount > 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                <span>₹{pendingCashOutAmount.toLocaleString('en-IN')} uncleared cheques</span>
-              </p>
-            )}
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 flex items-center justify-between text-xs text-rose-700 dark:text-rose-400 font-bold">
-            <span>View Outward Ledger</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
-          </div>
-        </div>
-
-        {/* NET CASH FLOW CARD */}
-        <div className="relative overflow-hidden p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div
-                className={`p-2.5 rounded-2xl ${
-                  netCashFlow >= 0
-                    ? 'bg-[#25845A] text-white shadow-md shadow-[#25845A]/30'
-                    : 'bg-amber-600 text-white shadow-md shadow-amber-600/30'
-                }`}
-              >
-                {netCashFlow >= 0 ? <TrendingUp className="w-6 h-6" /> : <TrendingDown className="w-6 h-6" />}
-              </div>
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#26372D] dark:text-[#E5ECE7]">
-                  NET CASH FLOW
-                </span>
-                <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Cash In - Cash Out</p>
-              </div>
-            </div>
-            <span
-              className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
-                netCashFlow >= 0
-                  ? 'bg-[#25845A]/15 text-[#25845A] dark:text-[#4ADE80]'
-                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-              }`}
-            >
-              {netCashFlow >= 0 ? '+ Surplus' : '- Deficit'}
-            </span>
-          </div>
-          <div className="space-y-1">
-            <div
-              className={`text-2xl lg:text-3xl font-black tracking-tight ${
-                netCashFlow >= 0 ? 'text-[#25845A] dark:text-[#4ADE80]' : 'text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              ₹{netCashFlow.toLocaleString('en-IN')}
-            </div>
-            <p className="text-xs text-[#728078] dark:text-[#98A79D]">
-              Operating cash balance during period
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 text-xs text-[#728078] dark:text-[#98A79D] flex justify-between">
-            <span>In/Out Ratio:</span>
-            <span className="font-bold text-[#26372D] dark:text-[#E5ECE7]">
-              {totalCashOutAmount > 0
-                ? `${((totalCashInAmount / totalCashOutAmount) * 100).toFixed(0)}%`
-                : '100%'}
-            </span>
-          </div>
-        </div>
-
-        {/* TOTAL AVAILABLE BALANCE CARD */}
-        <div
-          onClick={() => setActiveTab('accounts')}
-          className="cursor-pointer relative overflow-hidden p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 hover:scale-[1.01] transition"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="p-2.5 rounded-2xl bg-[#25845A]/15 text-[#25845A] dark:text-[#4ADE80]">
-                <Wallet className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#25845A] dark:text-[#4ADE80]">
-                  AVAILABLE FUNDS
-                </span>
-                <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Bank + Cash on Hand</p>
-              </div>
-            </div>
-            <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#25845A]/20 text-[#25845A] dark:text-[#4ADE80]">
-              Live
-            </span>
-          </div>
-          <div className="space-y-1">
-            <div className="text-2xl lg:text-3xl font-black tracking-tight text-[#26372D] dark:text-[#E5ECE7]">
-              ₹{(totalAvailableCash || 0).toLocaleString('en-IN')}
-            </div>
-            <p className="text-xs text-[#728078] dark:text-[#98A79D]">
-              Across {accounts.length} active registered accounts
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 flex items-center justify-between text-xs text-[#25845A] dark:text-[#4ADE80] font-bold">
-            <span>Manage Accounts</span>
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </div>
+      {/* Top KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <KpiCard
+          label="Confirmed Cash In"
+          value={`₹${totalCashInAmount.toLocaleString('en-IN')}`}
+          tone="success"
+          icon={<ArrowDownRight className="w-4 h-4" />}
+          subtext={
+            pendingCashInAmount > 0
+              ? `₹${pendingCashInAmount.toLocaleString('en-IN')} pending clearance`
+              : `${filteredCashIn.length} inward entries`
+          }
+          actionLabel="Ledger"
+          onAction={() => setActiveTab('cash-in')}
+        />
+        <KpiCard
+          label="Confirmed Cash Out"
+          value={`₹${totalCashOutAmount.toLocaleString('en-IN')}`}
+          tone="danger"
+          icon={<ArrowUpRight className="w-4 h-4" />}
+          subtext={
+            pendingCashOutAmount > 0
+              ? `₹${pendingCashOutAmount.toLocaleString('en-IN')} uncleared cheques`
+              : `${filteredCashOut.length} outward entries`
+          }
+          actionLabel="Ledger"
+          onAction={() => setActiveTab('cash-out')}
+        />
+        <KpiCard
+          label="Net Cash Flow"
+          value={`₹${netCashFlow.toLocaleString('en-IN')}`}
+          tone={netCashFlow >= 0 ? 'success' : 'warning'}
+          icon={
+            netCashFlow >= 0 ? (
+              <TrendingUp className="w-4 h-4" />
+            ) : (
+              <TrendingDown className="w-4 h-4" />
+            )
+          }
+          valueClassName={
+            netCashFlow >= 0
+              ? 'text-[#278269] dark:text-[#70C6B8]'
+              : 'text-[#B67312] dark:text-[#E8B054]'
+          }
+          subtext={`In/Out Ratio: ${
+            totalCashOutAmount > 0
+              ? `${((totalCashInAmount / totalCashOutAmount) * 100).toFixed(0)}%`
+              : '100%'
+          }`}
+        />
+        <KpiCard
+          label="Available Funds"
+          value={`₹${(totalAvailableCash || 0).toLocaleString('en-IN')}`}
+          tone="indigo"
+          icon={<Wallet className="w-4 h-4" />}
+          subtext={`Across ${accounts.length} active accounts`}
+          actionLabel="Manage"
+          onAction={() => setActiveTab('accounts')}
+        />
       </div>
 
-      {/* FILTER TOOLBAR */}
-      <div className="p-4 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[4px_4px_10px_rgba(175,188,177,0.45),-4px_-4px_10px_rgba(255,255,255,0.75)] dark:shadow-[3px_3px_8px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition ${
-              activeTab === 'overview'
-                ? 'bg-[#25845A] text-white shadow-[2px_2px_5px_rgba(37,132,90,0.35)]'
-                : 'text-[#728078] dark:text-[#98A79D] hover:bg-[#DEE5DE] dark:hover:bg-[#2C3E33]'
-            }`}
-          >
-            Overview & Analytics
-          </button>
-          <button
-            onClick={() => setActiveTab('cash-in')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition flex items-center gap-1.5 ${
-              activeTab === 'cash-in'
-                ? 'bg-[#25845A] text-white shadow-[2px_2px_5px_rgba(37,132,90,0.35)]'
-                : 'text-[#25845A] dark:text-[#4ADE80] hover:bg-[#25845A]/10'
-            }`}
-          >
-            <ArrowDownRight className="w-3.5 h-3.5" />
-            <span>Cash In Ledger</span>
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
-              {filteredCashIn.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('cash-out')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition flex items-center gap-1.5 ${
-              activeTab === 'cash-out'
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-            }`}
-          >
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>Cash Out Ledger</span>
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20">
-              {filteredCashOut.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('accounts')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition flex items-center gap-1.5 ${
-              activeTab === 'accounts'
-                ? 'bg-[#26372D] text-white dark:bg-[#E5ECE7] dark:text-[#26372D] shadow-sm'
-                : 'text-[#728078] dark:text-[#98A79D] hover:bg-[#DEE5DE] dark:hover:bg-[#2C3E33]'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Bank & Cash Accounts</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('cheques')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition flex items-center gap-1.5 ${
-              activeTab === 'cheques'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-[#728078] dark:text-[#98A79D] hover:bg-[#DEE5DE] dark:hover:bg-[#2C3E33]'
-            }`}
-          >
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>Cheque Desk</span>
-            {(pendingChequesIn.length > 0 || pendingChequesOut.length > 0) && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-black">
-                {pendingChequesIn.length + pendingChequesOut.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('gst')}
-            className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition flex items-center gap-1.5 ${
-              activeTab === 'gst'
-                ? 'bg-[#25845A] text-white shadow-sm'
-                : 'text-[#728078] dark:text-[#98A79D] hover:bg-[#DEE5DE] dark:hover:bg-[#2C3E33]'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5" />
-            <span>GST Settlement</span>
-          </button>
+      {/* Navigation Tabs + Filters */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#20283A]/10 dark:border-white/10 pb-px">
+          {tabItems.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#6575D8] dark:border-[#929FFF] text-[#20283A] dark:text-[#F2F4FA]'
+                    : 'border-transparent text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.badge === 'number' && tab.badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 text-[10px] font-semibold rounded tabular-nums ${
+                      active
+                        ? 'bg-[#E9EAFE] dark:bg-[#929FFF]/18 text-[#5262C4] dark:text-[#929FFF]'
+                        : 'bg-[#E9EDF5] dark:bg-[#1A2030] text-[#748096] dark:text-[#A2ABC0]'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Global Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Search */}
-          <div className="relative flex-1 sm:w-44">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#728078] dark:text-[#98A79D]" />
-            <input
-              type="text"
-              placeholder="Search reference, party..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-[#E1E7E1] dark:bg-[#151D18] shadow-[inset_1px_1px_3px_rgba(175,188,177,0.4),inset_-1px_-1px_3px_rgba(255,255,255,0.7)] dark:shadow-[inset_1px_1px_3px_rgba(0,0,0,0.5)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 text-[#26372D] dark:text-[#E5ECE7] outline-none focus:ring-2 focus:ring-[#25845A]"
-            />
-          </div>
-
-          {/* Date Range Selector */}
+        <FilterBar
+          searchQuery={searchTerm}
+          onSearchChange={setSearchTerm}
+          searchPlaceholder="Search by party, reference, category, account..."
+        >
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value as DateFilter)}
-            className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#E1E7E1] dark:bg-[#151D18] shadow-[inset_1px_1px_3px_rgba(175,188,177,0.35),inset_-1px_-1px_3px_rgba(255,255,255,0.6)] dark:shadow-[inset_1px_1px_3px_rgba(0,0,0,0.4)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 text-[#26372D] dark:text-[#E5ECE7] outline-none"
+            className={`${corpSelectClass} !w-auto text-xs py-2`}
           >
             <option value="all">All Dates</option>
             <option value="today">Today</option>
             <option value="week">This Week</option>
             <option value="month">This Month</option>
             <option value="last_month">Last Month</option>
-            <option value="fy">This FY (2025-26)</option>
+            <option value="fy">This FY</option>
           </select>
 
-          {/* Account filter */}
           <select
             value={selectedAccountId}
             onChange={(e) => setSelectedAccountId(e.target.value)}
-            className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#E1E7E1] dark:bg-[#151D18] shadow-[inset_1px_1px_3px_rgba(175,188,177,0.35),inset_-1px_-1px_3px_rgba(255,255,255,0.6)] dark:shadow-[inset_1px_1px_3px_rgba(0,0,0,0.4)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 text-[#26372D] dark:text-[#E5ECE7] outline-none max-w-[130px] truncate"
+            className={`${corpSelectClass} !w-auto max-w-[160px] text-xs py-2`}
           >
             <option value="all">All Accounts</option>
             {accounts.map((acc) => (
@@ -752,1030 +616,588 @@ export const AccountingView: React.FC = () => {
             ))}
           </select>
 
-          {/* Export button */}
           {(activeTab === 'cash-in' || activeTab === 'cash-out') && (
             <button
-              onClick={() => handleExportCSV(activeTab as any)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition"
-              title="Export CSV"
+              type="button"
+              onClick={() => handleExportCSV(activeTab)}
+              className={corpSecondaryBtnClass}
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
           )}
-        </div>
+        </FilterBar>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          TAB CONTENT
-         ───────────────────────────────────────────────────────────── */}
-
-      {/* 1. OVERVIEW & ANALYTICS TAB */}
+      {/* 1. OVERVIEW TAB */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Chart Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Cash Flow Monthly Trends */}
-            <div className="lg:col-span-2 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Cash In vs Cash Out Trends (Last 6 Months)
-                  </h3>
-                  <p className="text-xs text-slate-500">Comparison of inflows, outflows, and net cash retained</p>
-                </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Monthly Cash Flow Bar Chart */}
+            <div className={`${corpCardClass} lg:col-span-2 p-5 space-y-4`}>
+              <div>
+                <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                  Cash In vs Cash Out Trends (Last 6 Months)
+                </h3>
+                <p className="text-xs text-[#748096] dark:text-[#A2ABC0] mt-0.5">
+                  Monthly comparison of confirmed inflows and paid outflows
+                </p>
               </div>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <BarChart
+                    data={chartData}
+                    margin={{ top: 10, right: 10, left: -16, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke={isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(32,40,58,0.08)'}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      stroke={isDarkMode ? '#A2ABC0' : '#748096'}
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                    />
                     <YAxis
-                      stroke="#94a3b8"
+                      stroke={isDarkMode ? '#A2ABC0' : '#748096'}
                       fontSize={10}
                       tickLine={false}
+                      axisLine={false}
                       tickFormatter={(val) => `₹${(val / 1000).toFixed(0)}k`}
                     />
                     <Tooltip
                       formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, '']}
                       contentStyle={{
+                        backgroundColor: isDarkMode ? 'rgba(36,44,62,0.96)' : 'rgba(255,255,255,0.96)',
                         borderRadius: '12px',
-                        border: '1px solid #cbd5e1',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                        border: isDarkMode ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(32,40,58,0.1)',
+                        boxShadow: '0 10px 28px rgba(32,40,58,0.14)',
+                        fontSize: '12px',
+                        color: isDarkMode ? '#F2F4FA' : '#20283A',
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                    <Bar dataKey="cashIn" name="Cash In" fill="#10b981" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="cashOut" name="Cash Out" fill="#f43f5e" radius={[6, 6, 0, 0]} />
+                    <Bar
+                      dataKey="cashIn"
+                      name="Cash In"
+                      fill={isDarkMode ? '#70C6B8' : '#55AFA5'}
+                      radius={[5, 5, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="cashOut"
+                      name="Cash Out"
+                      fill={isDarkMode ? '#F07882' : '#D14D58'}
+                      radius={[5, 5, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Quick Bank Accounts Status widget */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Account Balances</h3>
-                <button
-                  onClick={() => setAddAccountModalOpen(true)}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  + Add
-                </button>
-              </div>
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                {accounts.map((acc) => {
-                  const bal = getAccountCalculatedBalance(acc.id) || 0;
-                  const isLow = bal <= acc.minBalanceAlert;
-                  return (
-                    <div
-                      key={acc.id}
-                      className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                            {acc.name}
-                          </span>
-                          {isLow && (
-                            <span className="px-1.5 py-0.2 text-[9px] font-extrabold rounded-full bg-rose-500 text-white">
-                              LOW
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-500">
-                          {acc.accountType} {acc.accountNumber ? `••••${acc.accountNumber.slice(-4)}` : ''}
-                        </p>
-                      </div>
-                      <div className="text-right">
+            {/* Account Balances Summary */}
+            <div className={`${corpCardClass} p-5 flex flex-col justify-between gap-4`}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                    Account Balances
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setAddAccountModalOpen(true)}
+                    className="text-xs font-semibold text-[#6575D8] dark:text-[#929FFF] hover:underline cursor-pointer"
+                  >
+                    + Add Account
+                  </button>
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {accounts.length === 0 ? (
+                    <EmptyState
+                      compact
+                      icon={<Building2 className="w-4 h-4" />}
+                      title="No accounts yet"
+                      description="Add a bank or cash account to track live balances."
+                    />
+                  ) : (
+                    accounts.map((acc) => {
+                      const bal = getAccountCalculatedBalance(acc.id) || 0;
+                      const isLow = bal <= acc.minBalanceAlert;
+                      return (
                         <div
-                          className={`text-xs font-black ${
-                            isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
-                          }`}
+                          key={acc.id}
+                          className={`${corpSubtleClass} p-3 flex items-center justify-between gap-3`}
                         >
-                          ₹{(bal || 0).toLocaleString('en-IN')}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                                {acc.name}
+                              </span>
+                              {isLow && <StatusBadge variant="danger">Low</StatusBadge>}
+                            </div>
+                            <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                              {acc.accountType}{' '}
+                              {acc.accountNumber ? `••••${acc.accountNumber.slice(-4)}` : ''}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div
+                              className={`text-xs font-semibold tabular-nums ${
+                                isLow
+                                  ? 'text-[#C43E4A] dark:text-[#F07882]'
+                                  : 'text-[#20283A] dark:text-[#F2F4FA]'
+                              }`}
+                            >
+                              ₹{bal.toLocaleString('en-IN')}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAccountId(acc.id);
+                                setActiveTab('cash-in');
+                              }}
+                              className="text-[11px] font-medium text-[#6575D8] dark:text-[#929FFF] hover:underline cursor-pointer"
+                            >
+                              Ledger &rarr;
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          onClick={() => {
-                            setSelectedAccountId(acc.id);
-                            setActiveTab('cash-in');
-                          }}
-                          className="text-[10px] text-blue-600 hover:underline"
-                        >
-                          Ledger &rarr;
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                      );
+                    })
+                  )}
+                </div>
               </div>
+
               <button
+                type="button"
                 onClick={() => setTransferModalOpen(true)}
-                className="w-full py-2 text-xs font-bold rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition flex items-center justify-center gap-1.5"
+                className={`${corpSecondaryBtnClass} w-full`}
               >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
                 <span>Execute Contra Fund Transfer</span>
               </button>
             </div>
           </div>
 
-          {/* Combined Live Money Flow Stream (Recent In & Out) */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
+          {/* Combined Money Movement Feed */}
+          <div className={`${corpCardClass} p-5 space-y-4`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Real-time Money Movement Feed
+                <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                  Recent Money Movement Feed
                 </h3>
-                <p className="text-xs text-slate-500">Latest synchronized entries from Invoices, Purchases, and Expenses</p>
+                <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                  Latest synchronized entries across Invoices, Purchases, and Expenses
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                  Live ERP Sync
-                </span>
-              </div>
+              <StatusBadge variant="indigo">Synchronized Ledger</StatusBadge>
             </div>
 
-            {/* List of recent mixed transactions */}
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {[
-                ...cashInTransactions.map((tx) => ({ ...tx, kind: 'in' as const })),
-                ...cashOutTransactions.map((tx) => ({ ...tx, kind: 'out' as const })),
-              ]
-                .sort((a, b) => new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime())
-                .slice(0, 8)
-                .map((item) => {
+            {recentFeed.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<Wallet className="w-5 h-5" />}
+                title="No transactions recorded yet"
+                description="Record a Cash In or Cash Out entry to populate the movement feed."
+              />
+            ) : (
+              <div className="divide-y divide-[#20283A]/8 dark:divide-white/8">
+                {recentFeed.map((item) => {
                   const isIn = item.kind === 'in';
                   return (
                     <div
                       key={item.id}
-                      className="py-3 flex items-center justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition px-2 rounded-xl"
+                      className="py-3 flex items-center justify-between gap-3 hover:bg-[#E9EAFE]/35 dark:hover:bg-[#929FFF]/8 transition-colors px-2 rounded-xl"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`p-2 rounded-xl ${
+                          className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
                             isIn
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
-                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                              ? 'bg-[#E3F3F0] dark:bg-[#70C6B8]/15 text-[#278269] dark:text-[#70C6B8] border-[#55AFA5]/30 dark:border-[#70C6B8]/25'
+                              : 'bg-[#FDECEE] dark:bg-[#F07882]/15 text-[#C43E4A] dark:text-[#F07882] border-[#D14D58]/25 dark:border-[#F07882]/25'
                           }`}
                         >
-                          {isIn ? <ArrowDownRight className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                          {isIn ? (
+                            <ArrowDownRight className="w-4 h-4" />
+                          ) : (
+                            <ArrowUpRight className="w-4 h-4" />
+                          )}
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                              {isIn ? (item as CashInTransaction).fromWhom : (item as CashOutTransaction).paidTo}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                              {isIn
+                                ? (item as CashInTransaction).fromWhom
+                                : (item as CashOutTransaction).paidTo}
                             </span>
-                            <span
-                              className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md ${
-                                isIn
-                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-                              }`}
-                            >
+                            <StatusBadge variant={isIn ? 'success' : 'danger'}>
                               {isIn
                                 ? (item as CashInTransaction).sourceType
                                 : (item as CashOutTransaction).category}
-                            </span>
+                            </StatusBadge>
                             {item.sourceModule && item.sourceModule !== 'manual' && (
-                              <span className="text-[9px] text-slate-400 uppercase tracking-wider font-semibold">
+                              <span className="text-[10px] text-[#748096] dark:text-[#A2ABC0] uppercase tracking-wider font-medium">
                                 via {item.sourceModule}
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                          <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0] flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                             <span>{item.date}</span>
                             <span>•</span>
                             <span>{item.paymentMethod}</span>
                             <span>•</span>
-                            <span>Ref: {item.referenceNo}</span>
+                            <span className="font-mono">Ref: {item.referenceNo}</span>
                             <span>•</span>
                             <span>{item.accountName}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <div
-                          className={`text-sm font-black ${
-                            isIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                          className={`text-sm font-semibold tabular-nums ${
+                            isIn
+                              ? 'text-[#278269] dark:text-[#70C6B8]'
+                              : 'text-[#C43E4A] dark:text-[#F07882]'
                           }`}
                         >
-                          {isIn ? '+' : '-'} ₹{Number(item.amount).toLocaleString('en-IN')}
+                          {isIn ? '+' : '-'}₹{Number(item.amount).toLocaleString('en-IN')}
                         </div>
-                        <span
-                          className={`text-[10px] font-bold ${
-                            item.status === 'Confirmed' || item.status === 'Paid'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
-                          }`}
-                        >
-                          {item.status}
-                        </span>
+                        <StatusBadge>{item.status}</StatusBadge>
                       </div>
                     </div>
                   );
                 })}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {/* 2. CASH IN LEDGER TAB */}
       {activeTab === 'cash-in' && (
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
-          {/* Header & Quick Action */}
+        <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                Cash In Transaction Ledger (कैश इन खाता)
+              <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                Cash In Transaction Ledger
               </h3>
-              <p className="text-xs text-slate-500">
-                All inward funds from Billing Advances, customer payments, subsidies, and manual receipts
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                All inward funds from billing advances, customer payments, subsidies, and direct receipts
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setCashInModalOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 transition self-start"
+              className={corpPrimaryBtnClass}
             >
               <Plus className="w-4 h-4" />
               <span>Record New Inflow</span>
             </button>
           </div>
 
-          {/* Key Summary Cards - Highlighting Billing Advances */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/80">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
-                  Total Confirmed Inflow
-                </span>
-                <ArrowDownRight className="w-4 h-4 text-emerald-600" />
-              </div>
-              <p className="text-xl font-black text-emerald-950 dark:text-emerald-100 mt-1">
-                ₹{totalCashInAmount.toLocaleString('en-IN')}
-              </p>
-              <p className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                Across {filteredCashIn.length} transactions
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-700/80 ring-1 ring-amber-500/20">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  Billing & Invoice Advances
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950">
-                  Auto-Synced
-                </span>
-              </div>
-              <p className="text-xl font-black text-amber-950 dark:text-amber-100 mt-1">
-                ₹{totalBillingAdvances.toLocaleString('en-IN')}
-              </p>
-              <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 font-medium">
-                {billingAdvancesCount} advances received from customer invoices
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                  Direct / Other Inflows
-                </span>
-                <Wallet className="w-4 h-4 text-slate-500" />
-              </div>
-              <p className="text-xl font-black text-slate-900 dark:text-white mt-1">
-                ₹{Math.max(0, totalCashInAmount - totalBillingAdvances).toLocaleString('en-IN')}
-              </p>
-              <p className="text-[10px] text-slate-500 mt-0.5">
-                Manual receipts, subsidies & capital
-              </p>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <KpiCard
+              label="Total Confirmed Inflow"
+              value={`₹${totalCashInAmount.toLocaleString('en-IN')}`}
+              tone="success"
+              icon={<ArrowDownRight className="w-4 h-4" />}
+              subtext={`Across ${filteredCashIn.length} transactions`}
+            />
+            <KpiCard
+              label="Billing & Invoice Advances"
+              value={`₹${totalBillingAdvances.toLocaleString('en-IN')}`}
+              tone="warning"
+              icon={<FileText className="w-4 h-4" />}
+              subtext={`${billingAdvancesCount} auto-synced customer advances`}
+            />
+            <KpiCard
+              label="Direct / Other Inflows"
+              value={`₹${Math.max(0, totalCashInAmount - totalBillingAdvances).toLocaleString('en-IN')}`}
+              tone="neutral"
+              icon={<Wallet className="w-4 h-4" />}
+              subtext="Manual receipts, subsidies & capital"
+            />
           </div>
 
-          {/* Quick Filter Buttons for Origin / Source */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-400 mr-1">
-              Source Filter:
+          {/* Source Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-[#748096] dark:text-[#A2ABC0] mr-1">
+              Source:
             </span>
             <button
+              type="button"
               onClick={() => setCashInSourceFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 cashInSourceFilter === 'all'
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-[#20283A] dark:bg-[#F2F4FA] text-white dark:text-[#141824] border-transparent'
+                  : 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#748096] dark:text-[#A2ABC0] border-[#20283A]/10 dark:border-white/10 hover:bg-[#E9EAFE]/50 dark:hover:bg-[#2E3850]'
               }`}
             >
               All Cash In ({cashInTransactions.length})
             </button>
             <button
+              type="button"
               onClick={() => setCashInSourceFilter('billing-advances')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 cashInSourceFilter === 'billing-advances'
-                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                  ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824] border-transparent'
+                  : 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#5262C4] dark:text-[#929FFF] border-[#20283A]/10 dark:border-white/10 hover:bg-[#E9EAFE]/50 dark:hover:bg-[#2E3850]'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>🧾 Advance from Billing ({billingAdvancesCount})</span>
+              <span>Advance from Billing ({billingAdvancesCount})</span>
             </button>
             <button
+              type="button"
               onClick={() => setCashInSourceFilter('direct')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 cashInSourceFilter === 'direct'
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-[#20283A] dark:bg-[#F2F4FA] text-white dark:text-[#141824] border-transparent'
+                  : 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#748096] dark:text-[#A2ABC0] border-[#20283A]/10 dark:border-white/10 hover:bg-[#E9EAFE]/50 dark:hover:bg-[#2E3850]'
               }`}
             >
-              Direct Receipts ({Math.max(0, cashInTransactions.length - billingAdvancesCount)})
+              Direct Receipts (
+              {Math.max(0, cashInTransactions.length - billingAdvancesCount)})
             </button>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="py-3 px-4">Date / Time</th>
-                  <th className="py-3 px-4">Customer / From Whom</th>
-                  <th className="py-3 px-4">Origin / Where Received From</th>
-                  <th className="py-3 px-4">Project</th>
-                  <th className="py-3 px-4">Credited Account</th>
-                  <th className="py-3 px-4">Method</th>
-                  <th className="py-3 px-4 text-right">Amount (₹)</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
-                {filteredCashIn.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-10 text-center text-slate-400">
-                      No Cash In transactions found for the selected filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCashIn.map((tx) => {
-                    const isBillingAdvance =
-                      tx.sourceModule === 'billing' ||
-                      tx.sourceType === 'Advance from Customer' ||
-                      Boolean(tx.invoiceId) ||
-                      (tx.referenceNo && tx.referenceNo.startsWith('INV-'));
+          {filteredCashIn.length === 0 ? (
+            <div className={corpCardClass}>
+              <EmptyState
+                icon={<ArrowDownRight className="w-5 h-5" />}
+                title="No Cash In transactions found"
+                description="Try adjusting your date, account, or source filters."
+              />
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className={`hidden md:block ${corpTableWrapClass}`}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className={corpTableHeadClass}>
+                      <tr>
+                        <th className="py-3 px-4">Date / Time</th>
+                        <th className="py-3 px-4">Customer / From Whom</th>
+                        <th className="py-3 px-4">Origin / Reference</th>
+                        <th className="py-3 px-4">Project</th>
+                        <th className="py-3 px-4">Credited Account</th>
+                        <th className="py-3 px-4">Method</th>
+                        <th className="py-3 px-4 text-right">Amount</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-center">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredCashIn.map((tx) => {
+                        const isBillingAdvance =
+                          tx.sourceModule === 'billing' ||
+                          tx.sourceType === 'Advance from Customer' ||
+                          Boolean(tx.invoiceId) ||
+                          (tx.referenceNo && tx.referenceNo.startsWith('INV-'));
 
-                    // Lookup customer & invoice info if available
-                    const matchedCustomer = customers?.find(
-                      (c) => c.name.toLowerCase() === tx.fromWhom.toLowerCase() || (tx.customerId && c.id === tx.customerId)
-                    );
-                    const matchedInvoice = invoices?.find(
-                      (i) => i.id === tx.invoiceId || i.invoiceNumber === tx.referenceNo
-                    );
+                        const matchedCustomer = customers?.find(
+                          (c) =>
+                            c.name.toLowerCase() === tx.fromWhom.toLowerCase() ||
+                            (tx.customerId && c.id === tx.customerId)
+                        );
+                        const matchedInvoice = invoices?.find(
+                          (i) => i.id === tx.invoiceId || i.invoiceNumber === tx.referenceNo
+                        );
 
-                    return (
-                      <tr
-                        key={tx.id}
-                        className={`transition ${
-                          isBillingAdvance
-                            ? 'bg-amber-50/30 dark:bg-amber-950/10 hover:bg-amber-50/70 dark:hover:bg-amber-950/20'
-                            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
-                        }`}
-                      >
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="font-semibold">{tx.date}</div>
-                          <div className="text-[10px] text-slate-400">{tx.time || '12:00'}</div>
-                        </td>
-
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <span>{tx.fromWhom}</span>
-                            {isBillingAdvance && (
-                              <span className="px-1.5 py-0.2 text-[9px] font-black rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
-                                Client
-                              </span>
-                            )}
-                          </div>
-                          {matchedCustomer && (
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              📱 {matchedCustomer.mobile} {matchedCustomer.district ? `• 📍 ${matchedCustomer.district}` : ''}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4">
-                          {isBillingAdvance ? (
-                            <div className="space-y-1">
-                              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
-                                <FileText className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                                <span>Advance: {tx.referenceNo}</span>
+                        return (
+                          <tr key={tx.id} className={corpTableRowClass}>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <div className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                                {tx.date}
                               </div>
-                              {matchedInvoice ? (
-                                <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                  <span>Inv Total: ₹{Number(matchedInvoice.grandTotal).toLocaleString('en-IN')}</span>
-                                  {Number(matchedInvoice.remainingBalance) > 0 && (
-                                    <span className="text-amber-600 dark:text-amber-400 font-semibold ml-1">
-                                      (Bal: ₹{Number(matchedInvoice.remainingBalance).toLocaleString('en-IN')})
+                              <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                                {tx.time || '12:00'}
+                              </div>
+                            </td>
+
+                            <td className="py-3 px-4">
+                              <div className="font-semibold text-[#20283A] dark:text-[#F2F4FA] flex items-center gap-1.5">
+                                <span>{tx.fromWhom}</span>
+                                {isBillingAdvance && (
+                                  <StatusBadge variant="warning">Client</StatusBadge>
+                                )}
+                              </div>
+                              {matchedCustomer && (
+                                <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0] mt-0.5 flex items-center gap-2">
+                                  {matchedCustomer.mobile && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <Phone className="w-3 h-3" />
+                                      {matchedCustomer.mobile}
+                                    </span>
+                                  )}
+                                  {matchedCustomer.district && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <MapPin className="w-3 h-3" />
+                                      {matchedCustomer.district}
                                     </span>
                                   )}
                                 </div>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4">
+                              {isBillingAdvance ? (
+                                <div className="space-y-1">
+                                  <StatusBadge variant="indigo">
+                                    Advance: {tx.referenceNo}
+                                  </StatusBadge>
+                                  {matchedInvoice ? (
+                                    <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0] tabular-nums">
+                                      Inv Total: ₹
+                                      {Number(matchedInvoice.grandTotal).toLocaleString('en-IN')}
+                                      {Number(matchedInvoice.remainingBalance) > 0 && (
+                                        <span className="text-[#B67312] dark:text-[#E8B054] font-medium ml-1">
+                                          (Bal: ₹
+                                          {Number(matchedInvoice.remainingBalance).toLocaleString(
+                                            'en-IN'
+                                          )}
+                                          )
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                                      Billing Advance Payment
+                                    </div>
+                                  )}
+                                </div>
                               ) : (
-                                <div className="text-[10px] text-slate-400">
-                                  Billing Module Advance Payment
+                                <div className="space-y-0.5">
+                                  <StatusBadge variant="success">{tx.sourceType}</StatusBadge>
+                                  <div className="font-mono text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                                    Ref: {tx.referenceNo}
+                                  </div>
                                 </div>
                               )}
-                            </div>
-                          ) : (
-                            <div>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                {tx.sourceType}
+                            </td>
+
+                            <td className="py-3 px-4 text-[#748096] dark:text-[#A2ABC0] max-w-[140px] truncate">
+                              {tx.projectName || '—'}
+                            </td>
+
+                            <td className="py-3 px-4 font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                              {tx.accountName}
+                            </td>
+
+                            <td className="py-3 px-4">
+                              <span className="font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                                {tx.paymentMethod}
                               </span>
-                              <div className="font-mono text-[10px] text-slate-400 mt-0.5">
-                                Ref: {tx.referenceNo}
+                              {tx.paymentMethod === 'Cheque' && tx.chequeNumber && (
+                                <span className="block text-[11px] font-mono text-[#748096] dark:text-[#A2ABC0]">
+                                  #{tx.chequeNumber}
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4 text-right font-semibold text-[#278269] dark:text-[#70C6B8] text-sm whitespace-nowrap tabular-nums">
+                              +₹{Number(tx.amount).toLocaleString('en-IN')}
+                            </td>
+
+                            <td className="py-3 px-4 text-center">
+                              {tx.isReversed || tx.status === 'Cancelled' ? (
+                                <StatusBadge variant="danger">Reversed</StatusBadge>
+                              ) : (
+                                <StatusBadge>{tx.status}</StatusBadge>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1.5">
+                                {tx.paymentMethod === 'Cheque' &&
+                                  tx.chequeStatus !== 'Cleared' &&
+                                  tx.status !== 'Cancelled' &&
+                                  !tx.isReversed && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setChequeModalData({
+                                          isOpen: true,
+                                          type: 'Cash In',
+                                          id: tx.id,
+                                          chequeNumber: tx.chequeNumber,
+                                          bankName: tx.chequeBankName,
+                                          status: tx.chequeStatus,
+                                          amount: tx.amount,
+                                          party: tx.fromWhom,
+                                        })
+                                      }
+                                      className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#FEF5E4] dark:bg-[#E8B054]/15 text-[#A96A0E] dark:text-[#E8B054] border border-[#C98218]/25 hover:bg-[#FEF5E4]/80 transition-colors cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                {tx.status !== 'Cancelled' && !tx.isReversed && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReverseModalData({
+                                        isOpen: true,
+                                        type: 'cash_in',
+                                        transaction: tx,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#D14D58]/10 hover:bg-[#D14D58]/20 text-[#C43E4A] dark:text-[#F07882] border border-[#D14D58]/25 transition-colors cursor-pointer"
+                                    title="Reverse Transaction (Adjusts Ledger & Unlocks Invoice)"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>Reverse</span>
+                                  </button>
+                                )}
                               </div>
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4 text-slate-500 max-w-[120px] truncate">
-                          {tx.projectName || '-'}
-                        </td>
-
-                        <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">
-                          {tx.accountName}
-                        </td>
-
-                        <td className="py-3 px-4">
-                          <span className="font-medium">{tx.paymentMethod}</span>
-                          {tx.paymentMethod === 'Cheque' && tx.chequeNumber && (
-                            <span className="block text-[10px] text-slate-400">#{tx.chequeNumber}</span>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4 text-right font-black text-emerald-600 dark:text-emerald-400 text-sm whitespace-nowrap">
-                          +₹{Number(tx.amount).toLocaleString('en-IN')}
-                        </td>
-
-                        <td className="py-3 px-4 text-center">
-                          {tx.isReversed || tx.status === 'Cancelled' ? (
-                            <span
-                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
-                              title={tx.reversalReason || 'Reversed Transaction'}
-                            >
-                              Reversed
-                            </span>
-                          ) : (
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                tx.status === 'Confirmed'
-                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                                  : tx.status === 'Pending'
-                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                              }`}
-                            >
-                              {tx.status}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1">
-                            {tx.paymentMethod === 'Cheque' && tx.chequeStatus !== 'Cleared' && tx.status !== 'Cancelled' && !tx.isReversed && (
-                              <button
-                                onClick={() =>
-                                  setChequeModalData({
-                                    isOpen: true,
-                                    type: 'Cash In',
-                                    id: tx.id,
-                                    chequeNumber: tx.chequeNumber,
-                                    bankName: tx.chequeBankName,
-                                    status: tx.chequeStatus,
-                                    amount: tx.amount,
-                                    party: tx.fromWhom,
-                                  })
-                                }
-                                className="px-2 py-1 text-[10px] font-bold rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition"
-                                title="Clear Cheque"
-                              >
-                                Clear
-                              </button>
-                            )}
-                            {tx.status !== 'Cancelled' && !tx.isReversed && (
-                              <button
-                                onClick={() =>
-                                  setReverseModalData({
-                                    isOpen: true,
-                                    type: 'cash_in',
-                                    transaction: tx,
-                                  })
-                                }
-                                className="px-2 py-1 text-[10px] font-bold rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 flex items-center gap-1 transition shadow-xs"
-                                title="Reverse Transaction (Adjusts Ledger & Unlocks Invoice)"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                                <span>Reverse</span>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Bottom Summary */}
-          <div className="p-3.5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between text-xs gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-bold text-emerald-900 dark:text-emerald-300">
-                Filtered Inflow ({filteredCashIn.length} txns):
-              </span>
-              <span className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-semibold">
-                Billing Advances: ₹{totalBillingAdvances.toLocaleString('en-IN')}
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <span>
-                Confirmed:{' '}
-                <strong className="text-emerald-700 dark:text-emerald-300">
-                  ₹{totalCashInAmount.toLocaleString('en-IN')}
-                </strong>
-              </span>
-              {pendingCashInAmount > 0 && (
-                <span>
-                  Pending Clearance:{' '}
-                  <strong className="text-amber-700 dark:text-amber-300">
-                    ₹{pendingCashInAmount.toLocaleString('en-IN')}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. CASH OUT LEDGER TAB */}
-      {activeTab === 'cash-out' && (
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                Cash Out Transaction Ledger
-              </h3>
-              <p className="text-xs text-slate-500">
-                All outward funds for supplier bills, salaries, GST payments, site expenses, and transport
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                setDefaultCashOutCat(undefined);
-                setDefaultCashOutPaidTo(undefined);
-                setDefaultCashOutAmount(undefined);
-                setCashOutModalOpen(true);
-              }}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/30 transition self-start"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Record New Outflow</span>
-            </button>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="py-3 px-4">Date / Time</th>
-                  <th className="py-3 px-4">Paid To</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Bill / Ref No</th>
-                  <th className="py-3 px-4">Project</th>
-                  <th className="py-3 px-4">Deducted From</th>
-                  <th className="py-3 px-4">Method</th>
-                  <th className="py-3 px-4 text-right">Amount (₹)</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
-                {filteredCashOut.length === 0 ? (
-                  <tr>
-                    <td colSpan={10} className="py-8 text-center text-slate-400">
-                      No Cash Out transactions found for the selected filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCashOut.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-semibold">{tx.date}</div>
-                        <div className="text-[10px] text-slate-400">{tx.time || '12:00'}</div>
-                      </td>
-                      <td className="py-3 px-4 font-bold">{tx.paidTo}</td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                          {tx.category}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                        {tx.referenceNo}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 max-w-[120px] truncate">
-                        {tx.projectName || '-'}
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">
-                        {tx.accountName}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-medium">{tx.paymentMethod}</span>
-                        {tx.paymentMethod === 'Cheque' && tx.chequeNumber && (
-                          <span className="block text-[10px] text-slate-400">#{tx.chequeNumber}</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right font-black text-rose-600 dark:text-rose-400 text-sm whitespace-nowrap">
-                        -₹{Number(tx.amount).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        {tx.isReversed || tx.status === 'Cancelled' ? (
-                          <span
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
-                            title={tx.reversalReason || 'Reversed Transaction'}
-                          >
-                            Reversed
-                          </span>
-                        ) : (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              tx.status === 'Paid'
-                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                : tx.status === 'Pending'
-                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            {tx.status}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1">
-                          {tx.paymentMethod === 'Cheque' && tx.chequeStatus !== 'Cleared' && tx.status !== 'Cancelled' && !tx.isReversed && (
-                            <button
-                              onClick={() =>
-                                setChequeModalData({
-                                  isOpen: true,
-                                  type: 'Cash Out',
-                                  id: tx.id,
-                                  chequeNumber: tx.chequeNumber,
-                                  bankName: tx.chequeBankName,
-                                  status: tx.chequeStatus,
-                                  amount: tx.amount,
-                                  party: tx.paidTo,
-                                })
-                              }
-                              className="px-2 py-1 text-[10px] font-bold rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition"
-                              title="Clear Issued Cheque"
-                            >
-                              Clear
-                            </button>
-                          )}
-                          {tx.status !== 'Cancelled' && !tx.isReversed && (
-                            <button
-                              onClick={() =>
-                                setReverseModalData({
-                                  isOpen: true,
-                                  type: 'cash_out',
-                                  transaction: tx,
-                                })
-                              }
-                              className="px-2 py-1 text-[10px] font-bold rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 flex items-center gap-1 transition shadow-xs"
-                              title="Reverse Payment Transaction"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Reverse</span>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Bottom Summary */}
-          <div className="p-3.5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 flex flex-wrap items-center justify-between text-xs gap-3">
-            <span className="font-bold text-rose-900 dark:text-rose-300">
-              Total Recorded Outflow ({filteredCashOut.length} transactions):
-            </span>
-            <div className="flex items-center gap-4">
-              <span>
-                Paid Out:{' '}
-                <strong className="text-rose-700 dark:text-rose-300">
-                  ₹{totalCashOutAmount.toLocaleString('en-IN')}
-                </strong>
-              </span>
-              {pendingCashOutAmount > 0 && (
-                <span>
-                  Pending Cleared:{' '}
-                  <strong className="text-amber-700 dark:text-amber-300">
-                    ₹{pendingCashOutAmount.toLocaleString('en-IN')}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. BANK & CASH ACCOUNTS TAB */}
-      {activeTab === 'accounts' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-blue-500" />
-                Company Cash Registers & Bank Accounts
-              </h3>
-              <p className="text-xs text-slate-500">
-                Live calculated balances, opening balances, and low-balance warning triggers
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setTransferModalOpen(true)}
-                className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/30 transition"
-              >
-                <ArrowLeftRight className="w-4 h-4" />
-                <span>Transfer Funds</span>
-              </button>
-              <button
-                onClick={() => setAddAccountModalOpen(true)}
-                className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Account</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Account Cards Grid */}
-          {accounts.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
-              <Building2 className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-              <h4 className="text-base font-bold text-slate-900 dark:text-white">No Bank or Cash Accounts Configured</h4>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-5">
-                Register your business bank accounts (SBI, HDFC, ICICI, etc.) or petty cash register to start tracking inflow, outflow, and balances.
-              </p>
-              <button
-                onClick={() => setAddAccountModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/30 transition"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Your First Account</span>
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {accounts.map((acc) => {
-                const currentBal = getAccountCalculatedBalance(acc.id) || 0;
-              const isLow = currentBal <= acc.minBalanceAlert;
-
-              // Calculate in and out for this account
-              const accIn = cashInTransactions
-                .filter((tx) => tx.accountId === acc.id && tx.status === 'Confirmed')
-                .reduce((s, tx) => s + Number(tx.amount || 0), 0);
-              const accOut = cashOutTransactions
-                .filter((tx) => tx.accountId === acc.id && tx.status === 'Paid')
-                .reduce((s, tx) => s + Number(tx.amount || 0), 0);
-
-              return (
-                <div
-                  key={acc.id}
-                  className={`p-5 rounded-3xl bg-white dark:bg-slate-900 border transition-all ${
-                    isLow
-                      ? 'border-rose-300 dark:border-rose-900/60 shadow-lg shadow-rose-500/5'
-                      : 'border-slate-200 dark:border-slate-800 shadow-sm'
-                  }`}
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`p-2.5 rounded-2xl ${
-                          acc.accountType === 'Cash'
-                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                            : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                        }`}
-                      >
-                        {acc.accountType === 'Cash' ? (
-                          <Wallet className="w-5 h-5" />
-                        ) : (
-                          <Building2 className="w-5 h-5" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">{acc.name}</h4>
-                        <p className="text-[11px] text-slate-500">{acc.accountType}</p>
-                      </div>
-                    </div>
-                    {isLow && (
-                      <span className="px-2 py-0.5 text-[10px] font-black rounded-full bg-rose-500 text-white flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" />
-                        Low Bal
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-1 mb-4">
-                    <span className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">
-                      Live Available Balance
-                    </span>
-                    <div
-                      className={`text-2xl font-black ${
-                        isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
-                      }`}
-                    >
-                      ₹{(currentBal || 0).toLocaleString('en-IN')}
-                    </div>
-                  </div>
-
-                  {acc.accountNumber && (
-                    <div className="text-[11px] text-slate-500 space-y-0.5 mb-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <div className="flex justify-between">
-                        <span>A/c Number:</span>
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                          {acc.accountNumber}
-                        </span>
-                      </div>
-                      {acc.ifscCode && (
-                        <div className="flex justify-between">
-                          <span>IFSC Code:</span>
-                          <span className="font-mono">{acc.ifscCode}</span>
-                        </div>
-                      )}
-                      {acc.upiId && (
-                        <div className="flex justify-between">
-                          <span>UPI ID:</span>
-                          <span>{acc.upiId}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                    <div>
-                      <span className="text-slate-400">Total In:</span>
-                      <p className="font-bold text-emerald-600 dark:text-emerald-400">
-                        +₹{(accIn || 0).toLocaleString('en-IN')}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-slate-400">Total Out:</span>
-                      <p className="font-bold text-rose-600 dark:text-rose-400">
-                        -₹{(accOut || 0).toLocaleString('en-IN')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <button
-                      onClick={() => {
-                        setSelectedAccountId(acc.id);
-                        setActiveTab('cash-in');
-                      }}
-                      className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
-                    >
-                      View Transactions
-                    </button>
-                    <button
-                      onClick={() => setTransferModalOpen(true)}
-                      className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
-                    >
-                      Transfer &rarr;
-                    </button>
-                  </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
 
-          {/* Account Transfers History */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <ArrowLeftRight className="w-4 h-4 text-blue-500" />
-              Recent Contra Fund Transfers
-            </h4>
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="py-2.5 px-4">Date</th>
-                    <th className="py-2.5 px-4">From (Source)</th>
-                    <th className="py-2.5 px-4">To (Destination)</th>
-                    <th className="py-2.5 px-4">Ref / UTR</th>
-                    <th className="py-2.5 px-4">Notes</th>
-                    <th className="py-2.5 px-4 text-right">Amount (₹)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {accountTransfers.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-400">
-                        No contra transfers recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    accountTransfers.map((tr) => (
-                      <tr key={tr.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="py-2.5 px-4 font-medium">{tr.transferDate}</td>
-                        <td className="py-2.5 px-4 font-bold text-rose-600 dark:text-rose-400">
-                          {tr.fromAccountName}
-                        </td>
-                        <td className="py-2.5 px-4 font-bold text-emerald-600 dark:text-emerald-400">
-                          {tr.toAccountName}
-                        </td>
-                        <td className="py-2.5 px-4 font-mono text-[11px]">{tr.referenceNo}</td>
-                        <td className="py-2.5 px-4 text-slate-500">{tr.notes || '-'}</td>
-                        <td className="py-2.5 px-4 text-right font-black text-blue-600 dark:text-blue-400">
-                          ₹{tr.amount.toLocaleString('en-IN')}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 5. CHEQUE CLEARING DESK TAB */}
-      {activeTab === 'cheques' && (
-        <div className="space-y-6">
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-amber-500" />
-                Cheque Clearing & Realization Desk
-              </h3>
-              <p className="text-xs text-slate-500">
-                Cheques remain 'Pending' until cleared by bank; clearing immediately reflects into company available balance.
-              </p>
-            </div>
-
-            {/* Inward Cheques (Customer Cheques Received) */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <ArrowDownRight className="w-4 h-4" />
-                Customer Cheques Received (Inward)
-              </h4>
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px]">
-                    <tr>
-                      <th className="py-2.5 px-4">Date</th>
-                      <th className="py-2.5 px-4">Received From</th>
-                      <th className="py-2.5 px-4">Cheque #</th>
-                      <th className="py-2.5 px-4">Drawee Bank</th>
-                      <th className="py-2.5 px-4">Deposit Account</th>
-                      <th className="py-2.5 px-4 text-right">Amount (₹)</th>
-                      <th className="py-2.5 px-4 text-center">Status</th>
-                      <th className="py-2.5 px-4 text-center">Update</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {cashInTransactions
-                      .filter((tx) => tx.paymentMethod === 'Cheque')
-                      .map((tx) => (
-                        <tr key={tx.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-2.5 px-4">{tx.date}</td>
-                          <td className="py-2.5 px-4 font-bold">{tx.fromWhom}</td>
-                          <td className="py-2.5 px-4 font-mono font-bold">{tx.chequeNumber || 'N/A'}</td>
-                          <td className="py-2.5 px-4 text-slate-500">{tx.chequeBankName || '-'}</td>
-                          <td className="py-2.5 px-4">{tx.accountName}</td>
-                          <td className="py-2.5 px-4 text-right font-black text-emerald-600 dark:text-emerald-400">
-                            ₹{tx.amount.toLocaleString('en-IN')}
-                          </td>
-                          <td className="py-2.5 px-4 text-center">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                tx.chequeStatus === 'Cleared'
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                  : tx.chequeStatus === 'Bounced'
-                                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                              }`}
-                            >
-                              {tx.chequeStatus || tx.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-4 text-center">
+              {/* Mobile Card List */}
+              <div className="md:hidden space-y-2.5">
+                {filteredCashIn.map((tx) => (
+                  <div key={tx.id} className={`${corpCardClass} p-4 space-y-2.5`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                          {tx.fromWhom}
+                        </p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                          {tx.date} • {tx.paymentMethod} • {tx.accountName}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-semibold text-[#278269] dark:text-[#70C6B8] tabular-nums">
+                          +₹{Number(tx.amount).toLocaleString('en-IN')}
+                        </p>
+                        {tx.isReversed || tx.status === 'Cancelled' ? (
+                          <StatusBadge variant="danger">Reversed</StatusBadge>
+                        ) : (
+                          <StatusBadge>{tx.status}</StatusBadge>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#20283A]/8 dark:border-white/10 text-xs">
+                      <span className="font-mono text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                        Ref: {tx.referenceNo}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {tx.paymentMethod === 'Cheque' &&
+                          tx.chequeStatus !== 'Cleared' &&
+                          tx.status !== 'Cancelled' &&
+                          !tx.isReversed && (
                             <button
+                              type="button"
                               onClick={() =>
                                 setChequeModalData({
                                   isOpen: true,
@@ -1788,66 +1210,250 @@ export const AccountingView: React.FC = () => {
                                   party: tx.fromWhom,
                                 })
                               }
-                              className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 transition"
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#FEF5E4] dark:bg-[#E8B054]/15 text-[#A96A0E] dark:text-[#E8B054] border border-[#C98218]/25 cursor-pointer"
                             >
-                              Update &rarr;
+                              Clear
                             </button>
+                          )}
+                        {tx.status !== 'Cancelled' && !tx.isReversed && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReverseModalData({
+                                isOpen: true,
+                                type: 'cash_in',
+                                transaction: tx,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#D14D58]/10 text-[#C43E4A] dark:text-[#F07882] border border-[#D14D58]/25 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Reverse</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Bottom Summary Bar */}
+          <div className={`${corpSubtleClass} px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs`}>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                Filtered Inflow ({filteredCashIn.length} entries)
+              </span>
+              <StatusBadge variant="indigo">
+                Billing Advances: ₹{totalBillingAdvances.toLocaleString('en-IN')}
+              </StatusBadge>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 tabular-nums">
+              <span className="text-[#748096] dark:text-[#A2ABC0]">
+                Confirmed:{' '}
+                <strong className="text-[#278269] dark:text-[#70C6B8]">
+                  ₹{totalCashInAmount.toLocaleString('en-IN')}
+                </strong>
+              </span>
+              {pendingCashInAmount > 0 && (
+                <span className="text-[#748096] dark:text-[#A2ABC0]">
+                  Pending Clearance:{' '}
+                  <strong className="text-[#B67312] dark:text-[#E8B054]">
+                    ₹{pendingCashInAmount.toLocaleString('en-IN')}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. CASH OUT LEDGER TAB */}
+      {activeTab === 'cash-out' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                Cash Out Transaction Ledger
+              </h3>
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                All outward funds for supplier bills, salaries, GST challans, site expenses, and transport
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDefaultCashOutCat(undefined);
+                setDefaultCashOutPaidTo(undefined);
+                setDefaultCashOutAmount(undefined);
+                setCashOutModalOpen(true);
+              }}
+              className={corpDangerBtnClass}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Record New Outflow</span>
+            </button>
+          </div>
+
+          {filteredCashOut.length === 0 ? (
+            <div className={corpCardClass}>
+              <EmptyState
+                icon={<ArrowUpRight className="w-5 h-5" />}
+                title="No Cash Out transactions found"
+                description="Try adjusting your date or account filters, or record a new expense entry."
+              />
+            </div>
+          ) : (
+            <>
+              <div className={`hidden md:block ${corpTableWrapClass}`}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className={corpTableHeadClass}>
+                      <tr>
+                        <th className="py-3 px-4">Date / Time</th>
+                        <th className="py-3 px-4">Paid To</th>
+                        <th className="py-3 px-4">Category</th>
+                        <th className="py-3 px-4">Bill / Ref No</th>
+                        <th className="py-3 px-4">Project</th>
+                        <th className="py-3 px-4">Deducted From</th>
+                        <th className="py-3 px-4">Method</th>
+                        <th className="py-3 px-4 text-right">Amount</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-center">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredCashOut.map((tx) => (
+                        <tr key={tx.id} className={corpTableRowClass}>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                              {tx.date}
+                            </div>
+                            <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                              {tx.time || '12:00'}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                            {tx.paidTo}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusBadge variant="neutral">{tx.category}</StatusBadge>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                            {tx.referenceNo}
+                          </td>
+                          <td className="py-3 px-4 text-[#748096] dark:text-[#A2ABC0] max-w-[140px] truncate">
+                            {tx.projectName || '—'}
+                          </td>
+                          <td className="py-3 px-4 font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                            {tx.accountName}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                              {tx.paymentMethod}
+                            </span>
+                            {tx.paymentMethod === 'Cheque' && tx.chequeNumber && (
+                              <span className="block text-[11px] font-mono text-[#748096] dark:text-[#A2ABC0]">
+                                #{tx.chequeNumber}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-semibold text-[#C43E4A] dark:text-[#F07882] text-sm whitespace-nowrap tabular-nums">
+                            -₹{Number(tx.amount).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {tx.isReversed || tx.status === 'Cancelled' ? (
+                              <StatusBadge variant="danger">Reversed</StatusBadge>
+                            ) : (
+                              <StatusBadge>{tx.status}</StatusBadge>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
+                              {tx.paymentMethod === 'Cheque' &&
+                                tx.chequeStatus !== 'Cleared' &&
+                                tx.status !== 'Cancelled' &&
+                                !tx.isReversed && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setChequeModalData({
+                                        isOpen: true,
+                                        type: 'Cash Out',
+                                        id: tx.id,
+                                        chequeNumber: tx.chequeNumber,
+                                        bankName: tx.chequeBankName,
+                                        status: tx.chequeStatus,
+                                        amount: tx.amount,
+                                        party: tx.paidTo,
+                                      })
+                                    }
+                                    className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#FEF5E4] dark:bg-[#E8B054]/15 text-[#A96A0E] dark:text-[#E8B054] border border-[#C98218]/25 hover:bg-[#FEF5E4]/80 transition-colors cursor-pointer"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                              {tx.status !== 'Cancelled' && !tx.isReversed && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setReverseModalData({
+                                      isOpen: true,
+                                      type: 'cash_out',
+                                      transaction: tx,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#D14D58]/10 hover:bg-[#D14D58]/20 text-[#C43E4A] dark:text-[#F07882] border border-[#D14D58]/25 transition-colors cursor-pointer"
+                                  title="Reverse Payment Transaction"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  <span>Reverse</span>
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            {/* Outward Cheques (Vendor / Expense Cheques Issued) */}
-            <div className="space-y-3 pt-4">
-              <h4 className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-                <ArrowUpRight className="w-4 h-4" />
-                Company Cheques Issued (Outward)
-              </h4>
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px]">
-                    <tr>
-                      <th className="py-2.5 px-4">Date</th>
-                      <th className="py-2.5 px-4">Paid To</th>
-                      <th className="py-2.5 px-4">Cheque #</th>
-                      <th className="py-2.5 px-4">Category</th>
-                      <th className="py-2.5 px-4">Bank Account</th>
-                      <th className="py-2.5 px-4 text-right">Amount (₹)</th>
-                      <th className="py-2.5 px-4 text-center">Status</th>
-                      <th className="py-2.5 px-4 text-center">Update</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {cashOutTransactions
-                      .filter((tx) => tx.paymentMethod === 'Cheque')
-                      .map((tx) => (
-                        <tr key={tx.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-2.5 px-4">{tx.date}</td>
-                          <td className="py-2.5 px-4 font-bold">{tx.paidTo}</td>
-                          <td className="py-2.5 px-4 font-mono font-bold">{tx.chequeNumber || 'N/A'}</td>
-                          <td className="py-2.5 px-4 text-slate-500">{tx.category}</td>
-                          <td className="py-2.5 px-4">{tx.accountName}</td>
-                          <td className="py-2.5 px-4 text-right font-black text-rose-600 dark:text-rose-400">
-                            ₹{tx.amount.toLocaleString('en-IN')}
-                          </td>
-                          <td className="py-2.5 px-4 text-center">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                tx.chequeStatus === 'Cleared'
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                  : tx.chequeStatus === 'Bounced'
-                                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                              }`}
-                            >
-                              {tx.chequeStatus || tx.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-4 text-center">
+              <div className="md:hidden space-y-2.5">
+                {filteredCashOut.map((tx) => (
+                  <div key={tx.id} className={`${corpCardClass} p-4 space-y-2.5`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                          {tx.paidTo}
+                        </p>
+                        <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                          {tx.date} • {tx.category} • {tx.accountName}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-semibold text-[#C43E4A] dark:text-[#F07882] tabular-nums">
+                          -₹{Number(tx.amount).toLocaleString('en-IN')}
+                        </p>
+                        {tx.isReversed || tx.status === 'Cancelled' ? (
+                          <StatusBadge variant="danger">Reversed</StatusBadge>
+                        ) : (
+                          <StatusBadge>{tx.status}</StatusBadge>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#20283A]/8 dark:border-white/10 text-xs">
+                      <span className="font-mono text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                        Ref: {tx.referenceNo}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {tx.paymentMethod === 'Cheque' &&
+                          tx.chequeStatus !== 'Cleared' &&
+                          tx.status !== 'Cancelled' &&
+                          !tx.isReversed && (
                             <button
+                              type="button"
                               onClick={() =>
                                 setChequeModalData({
                                   isOpen: true,
@@ -1860,83 +1466,514 @@ export const AccountingView: React.FC = () => {
                                   party: tx.paidTo,
                                 })
                               }
-                              className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 transition"
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#FEF5E4] dark:bg-[#E8B054]/15 text-[#A96A0E] dark:text-[#E8B054] border border-[#C98218]/25 cursor-pointer"
                             >
-                              Update &rarr;
+                              Clear
                             </button>
+                          )}
+                        {tx.status !== 'Cancelled' && !tx.isReversed && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReverseModalData({
+                                isOpen: true,
+                                type: 'cash_out',
+                                transaction: tx,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#D14D58]/10 text-[#C43E4A] dark:text-[#F07882] border border-[#D14D58]/25 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Reverse</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className={`${corpSubtleClass} px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs`}>
+            <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+              Total Recorded Outflow ({filteredCashOut.length} transactions)
+            </span>
+            <div className="flex flex-wrap items-center gap-4 tabular-nums">
+              <span className="text-[#748096] dark:text-[#A2ABC0]">
+                Paid Out:{' '}
+                <strong className="text-[#C43E4A] dark:text-[#F07882]">
+                  ₹{totalCashOutAmount.toLocaleString('en-IN')}
+                </strong>
+              </span>
+              {pendingCashOutAmount > 0 && (
+                <span className="text-[#748096] dark:text-[#A2ABC0]">
+                  Pending Clearance:{' '}
+                  <strong className="text-[#B67312] dark:text-[#E8B054]">
+                    ₹{pendingCashOutAmount.toLocaleString('en-IN')}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. BANK & CASH ACCOUNTS TAB */}
+      {activeTab === 'accounts' && (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                Company Cash Registers & Bank Accounts
+              </h3>
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                Live calculated balances, opening balances, and low-balance warning triggers
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTransferModalOpen(true)}
+                className={corpSecondaryBtnClass}
+              >
+                <ArrowLeftRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                <span>Transfer Funds</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddAccountModalOpen(true)}
+                className={corpPrimaryBtnClass}
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Account</span>
+              </button>
+            </div>
+          </div>
+
+          {accounts.length === 0 ? (
+            <div className={corpCardClass}>
+              <EmptyState
+                icon={<Building2 className="w-5 h-5" />}
+                title="No Bank or Cash Accounts Configured"
+                description="Register your business bank accounts or petty cash registers to start tracking inflows and balances."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setAddAccountModalOpen(true)}
+                    className={corpPrimaryBtnClass}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add First Account</span>
+                  </button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {accounts.map((acc) => {
+                const currentBal = getAccountCalculatedBalance(acc.id) || 0;
+                const isLow = currentBal <= acc.minBalanceAlert;
+
+                const accIn = cashInTransactions
+                  .filter((tx) => tx.accountId === acc.id && tx.status === 'Confirmed')
+                  .reduce((s, tx) => s + Number(tx.amount || 0), 0);
+                const accOut = cashOutTransactions
+                  .filter((tx) => tx.accountId === acc.id && tx.status === 'Paid')
+                  .reduce((s, tx) => s + Number(tx.amount || 0), 0);
+
+                return (
+                  <div
+                    key={acc.id}
+                    className={`${corpCardClass} p-5 space-y-4 ${
+                      isLow ? 'border-[#D14D58]/45 dark:border-[#F07882]/40' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#E9EAFE] dark:bg-[#929FFF]/16 border border-[#6575D8]/20 dark:border-[#929FFF]/25 text-[#6575D8] dark:text-[#929FFF] flex items-center justify-center shrink-0">
+                          {acc.accountType === 'Cash' ? (
+                            <Wallet className="w-4 h-4" />
+                          ) : (
+                            <Building2 className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                            {acc.name}
+                          </h4>
+                          <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                            {acc.accountType}
+                          </p>
+                        </div>
+                      </div>
+                      {isLow && <StatusBadge variant="danger">Low Balance</StatusBadge>}
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider font-semibold text-[#748096] dark:text-[#A2ABC0]">
+                        Live Available Balance
+                      </span>
+                      <div
+                        className={`text-2xl font-semibold tabular-nums mt-0.5 ${
+                          isLow
+                            ? 'text-[#C43E4A] dark:text-[#F07882]'
+                            : 'text-[#20283A] dark:text-[#F2F4FA]'
+                        }`}
+                      >
+                        ₹{currentBal.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+
+                    {acc.accountNumber && (
+                      <div className="text-[11px] text-[#748096] dark:text-[#A2ABC0] space-y-1 pt-3 border-t border-[#20283A]/8 dark:border-white/10">
+                        <div className="flex justify-between">
+                          <span>A/c Number:</span>
+                          <span className="font-mono font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+                            {acc.accountNumber}
+                          </span>
+                        </div>
+                        {acc.ifscCode && (
+                          <div className="flex justify-between">
+                            <span>IFSC Code:</span>
+                            <span className="font-mono">{acc.ifscCode}</span>
+                          </div>
+                        )}
+                        {acc.upiId && (
+                          <div className="flex justify-between">
+                            <span>UPI ID:</span>
+                            <span className="truncate max-w-[160px]">{acc.upiId}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#20283A]/8 dark:border-white/10 text-xs tabular-nums">
+                      <div>
+                        <span className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                          Total In
+                        </span>
+                        <p className="font-semibold text-[#278269] dark:text-[#70C6B8]">
+                          +₹{accIn.toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                          Total Out
+                        </span>
+                        <p className="font-semibold text-[#C43E4A] dark:text-[#F07882]">
+                          -₹{accOut.toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#20283A]/8 dark:border-white/10 flex items-center justify-between text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAccountId(acc.id);
+                          setActiveTab('cash-in');
+                        }}
+                        className="font-semibold text-[#6575D8] dark:text-[#929FFF] hover:underline cursor-pointer"
+                      >
+                        View Transactions
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTransferModalOpen(true)}
+                        className="text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA] font-medium cursor-pointer"
+                      >
+                        Transfer &rarr;
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Contra Transfers History */}
+          <div className={`${corpCardClass} p-5 space-y-3`}>
+            <h4 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] flex items-center gap-2">
+              <ArrowLeftRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+              <span>Recent Contra Fund Transfers</span>
+            </h4>
+            {accountTransfers.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<ArrowLeftRight className="w-4 h-4" />}
+                title="No contra transfers recorded yet"
+              />
+            ) : (
+              <div className={corpTableWrapClass}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className={corpTableHeadClass}>
+                      <tr>
+                        <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">From (Source)</th>
+                        <th className="py-2.5 px-4">To (Destination)</th>
+                        <th className="py-2.5 px-4">Ref / UTR</th>
+                        <th className="py-2.5 px-4">Notes</th>
+                        <th className="py-2.5 px-4 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accountTransfers.map((tr) => (
+                        <tr key={tr.id} className={corpTableRowClass}>
+                          <td className="py-2.5 px-4 font-medium">{tr.transferDate}</td>
+                          <td className="py-2.5 px-4 font-semibold text-[#C43E4A] dark:text-[#F07882]">
+                            {tr.fromAccountName}
+                          </td>
+                          <td className="py-2.5 px-4 font-semibold text-[#278269] dark:text-[#70C6B8]">
+                            {tr.toAccountName}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-[11px]">{tr.referenceNo}</td>
+                          <td className="py-2.5 px-4 text-[#748096] dark:text-[#A2ABC0]">
+                            {tr.notes || '—'}
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-semibold tabular-nums">
+                            ₹{tr.amount.toLocaleString('en-IN')}
                           </td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 5. CHEQUE CLEARING DESK TAB */}
+      {activeTab === 'cheques' && (
+        <div className="space-y-5">
+          <div className={`${corpCardClass} p-5 space-y-5`}>
+            <div>
+              <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-[#B67312] dark:text-[#E8B054]" />
+                <span>Cheque Clearing & Realization Desk</span>
+              </h3>
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0] mt-0.5">
+                Cheques remain Pending until cleared by the bank; clearing immediately updates available account balances.
+              </p>
+            </div>
+
+            {/* Inward Cheques */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#278269] dark:text-[#70C6B8] flex items-center gap-1.5">
+                <ArrowDownRight className="w-4 h-4" />
+                <span>Customer Cheques Received (Inward)</span>
+              </h4>
+              <div className={corpTableWrapClass}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className={corpTableHeadClass}>
+                      <tr>
+                        <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">Received From</th>
+                        <th className="py-2.5 px-4">Cheque #</th>
+                        <th className="py-2.5 px-4">Drawee Bank</th>
+                        <th className="py-2.5 px-4">Deposit Account</th>
+                        <th className="py-2.5 px-4 text-right">Amount</th>
+                        <th className="py-2.5 px-4 text-center">Status</th>
+                        <th className="py-2.5 px-4 text-center">Update</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cashInTransactions.filter((tx) => tx.paymentMethod === 'Cheque').length ===
+                      0 ? (
+                        <tr>
+                          <td
+                            colSpan={8}
+                            className="py-6 text-center text-[#748096] dark:text-[#A2ABC0]"
+                          >
+                            No customer cheques recorded.
+                          </td>
+                        </tr>
+                      ) : (
+                        cashInTransactions
+                          .filter((tx) => tx.paymentMethod === 'Cheque')
+                          .map((tx) => (
+                            <tr key={tx.id} className={corpTableRowClass}>
+                              <td className="py-2.5 px-4">{tx.date}</td>
+                              <td className="py-2.5 px-4 font-semibold">{tx.fromWhom}</td>
+                              <td className="py-2.5 px-4 font-mono font-semibold">
+                                {tx.chequeNumber || 'N/A'}
+                              </td>
+                              <td className="py-2.5 px-4 text-[#748096] dark:text-[#A2ABC0]">
+                                {tx.chequeBankName || '—'}
+                              </td>
+                              <td className="py-2.5 px-4">{tx.accountName}</td>
+                              <td className="py-2.5 px-4 text-right font-semibold text-[#278269] dark:text-[#70C6B8] tabular-nums">
+                                ₹{tx.amount.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-4 text-center">
+                                <StatusBadge>{tx.chequeStatus || tx.status}</StatusBadge>
+                              </td>
+                              <td className="py-2.5 px-4 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setChequeModalData({
+                                      isOpen: true,
+                                      type: 'Cash In',
+                                      id: tx.id,
+                                      chequeNumber: tx.chequeNumber,
+                                      bankName: tx.chequeBankName,
+                                      status: tx.chequeStatus,
+                                      amount: tx.amount,
+                                      party: tx.fromWhom,
+                                    })
+                                  }
+                                  className="text-xs font-semibold text-[#6575D8] dark:text-[#929FFF] hover:underline cursor-pointer"
+                                >
+                                  Update &rarr;
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Outward Cheques */}
+            <div className="space-y-2.5 pt-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#C43E4A] dark:text-[#F07882] flex items-center gap-1.5">
+                <ArrowUpRight className="w-4 h-4" />
+                <span>Company Cheques Issued (Outward)</span>
+              </h4>
+              <div className={corpTableWrapClass}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className={corpTableHeadClass}>
+                      <tr>
+                        <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">Paid To</th>
+                        <th className="py-2.5 px-4">Cheque #</th>
+                        <th className="py-2.5 px-4">Category</th>
+                        <th className="py-2.5 px-4">Bank Account</th>
+                        <th className="py-2.5 px-4 text-right">Amount</th>
+                        <th className="py-2.5 px-4 text-center">Status</th>
+                        <th className="py-2.5 px-4 text-center">Update</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cashOutTransactions.filter((tx) => tx.paymentMethod === 'Cheque').length ===
+                      0 ? (
+                        <tr>
+                          <td
+                            colSpan={8}
+                            className="py-6 text-center text-[#748096] dark:text-[#A2ABC0]"
+                          >
+                            No company cheques issued.
+                          </td>
+                        </tr>
+                      ) : (
+                        cashOutTransactions
+                          .filter((tx) => tx.paymentMethod === 'Cheque')
+                          .map((tx) => (
+                            <tr key={tx.id} className={corpTableRowClass}>
+                              <td className="py-2.5 px-4">{tx.date}</td>
+                              <td className="py-2.5 px-4 font-semibold">{tx.paidTo}</td>
+                              <td className="py-2.5 px-4 font-mono font-semibold">
+                                {tx.chequeNumber || 'N/A'}
+                              </td>
+                              <td className="py-2.5 px-4 text-[#748096] dark:text-[#A2ABC0]">
+                                {tx.category}
+                              </td>
+                              <td className="py-2.5 px-4">{tx.accountName}</td>
+                              <td className="py-2.5 px-4 text-right font-semibold text-[#C43E4A] dark:text-[#F07882] tabular-nums">
+                                ₹{tx.amount.toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-2.5 px-4 text-center">
+                                <StatusBadge>{tx.chequeStatus || tx.status}</StatusBadge>
+                              </td>
+                              <td className="py-2.5 px-4 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setChequeModalData({
+                                      isOpen: true,
+                                      type: 'Cash Out',
+                                      id: tx.id,
+                                      chequeNumber: tx.chequeNumber,
+                                      bankName: tx.chequeBankName,
+                                      status: tx.chequeStatus,
+                                      amount: tx.amount,
+                                      party: tx.paidTo,
+                                    })
+                                  }
+                                  className="text-xs font-semibold text-[#6575D8] dark:text-[#929FFF] hover:underline cursor-pointer"
+                                >
+                                  Update &rarr;
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 6. GST SETTLEMENT DESK TAB */}
+      {/* 6. GST SETTLEMENT TAB */}
       {activeTab === 'gst' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {/* Output GST */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                Output GST (Sales)
-              </span>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                ₹{gstMetrics.outputGst.toLocaleString('en-IN')}
-              </div>
-              <p className="text-[11px] text-slate-500">Collected from Customer Invoices</p>
-            </div>
-
-            {/* Input Tax Credit */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Input Tax Credit (ITC)
-              </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                ₹{gstMetrics.inputGst.toLocaleString('en-IN')}
-              </div>
-              <p className="text-[11px] text-slate-500">Claimable from Material Purchases</p>
-            </div>
-
-            {/* GST Paid */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Challans Paid
-              </span>
-              <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
-                ₹{gstMetrics.gstPaid.toLocaleString('en-IN')}
-              </div>
-              <p className="text-[11px] text-slate-500">Settled via Cash Out Ledger</p>
-            </div>
-
-            {/* Net GST Payable */}
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-purple-900 to-indigo-950 text-white shadow-lg shadow-purple-950/20 space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
-                Net GST Liability
-              </span>
-              <div className="text-2xl font-black text-white">
-                ₹{gstMetrics.netPayable.toLocaleString('en-IN')}
-              </div>
-              <p className="text-[11px] text-purple-200">Output GST - ITC - Paid</p>
-            </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <KpiCard
+              label="Output GST (Sales)"
+              value={`₹${gstMetrics.outputGst.toLocaleString('en-IN')}`}
+              tone="indigo"
+              icon={<Receipt className="w-4 h-4" />}
+              subtext="Collected from customer invoices"
+            />
+            <KpiCard
+              label="Input Tax Credit (ITC)"
+              value={`₹${gstMetrics.inputGst.toLocaleString('en-IN')}`}
+              tone="success"
+              icon={<ArrowDownRight className="w-4 h-4" />}
+              subtext="Claimable from material purchases"
+            />
+            <KpiCard
+              label="Challans Paid"
+              value={`₹${gstMetrics.gstPaid.toLocaleString('en-IN')}`}
+              tone="neutral"
+              icon={<Clock className="w-4 h-4" />}
+              subtext="Settled via Cash Out ledger"
+            />
+            <KpiCard
+              label="Net GST Liability"
+              value={`₹${gstMetrics.netPayable.toLocaleString('en-IN')}`}
+              tone={gstMetrics.netPayable > 0 ? 'warning' : 'success'}
+              icon={<Receipt className="w-4 h-4" />}
+              subtext="Output GST - ITC - Paid"
+            />
           </div>
 
-          {/* Action Card */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div
+            className={`${corpCardClass} p-5 flex flex-col md:flex-row md:items-center justify-between gap-4`}
+          >
             <div className="space-y-1">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
                 Pay GST Challan (PMT-06 / GSTR-3B)
               </h4>
-              <p className="text-xs text-slate-500">
-                Record GST payment directly into Cash Out. Automatically updates your company's bank balance and reconciles tax liability.
+              <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">
+                Record a GST challan payment directly into Cash Out to update bank balances and reconcile tax liability.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleOpenGstPayment}
-              className="flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-600/30 transition whitespace-nowrap"
+              className={corpPrimaryBtnClass}
             >
               <Receipt className="w-4 h-4" />
               <span>Record GST Challan Payment</span>
@@ -1945,9 +1982,7 @@ export const AccountingView: React.FC = () => {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          MODALS
-         ───────────────────────────────────────────────────────────── */}
+      {/* MODALS */}
       <RecordCashInModal
         isOpen={cashInModalOpen}
         onClose={() => setCashInModalOpen(false)}

@@ -1,30 +1,41 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  BarChart3,
   Download,
   FileSpreadsheet,
   TrendingUp,
   PieChart as PieIcon,
   Sun,
   DollarSign,
-  Calendar,
+  Users,
+  FolderKanban,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  corpCardClass,
+  corpSubtleClass,
+  corpPrimaryBtnClass,
+  corpSecondaryBtnClass,
+} from '../ui';
 
 export const ReportsView: React.FC = () => {
-  const { invoices, payments, expenses, projects, exportToCSV } = useApp();
+  const { invoices, payments, expenses, projects, customers, products, exportToCSV } = useApp();
 
-  const [dateRange, setDateRange] = useState('This Month');
-
-  // Business Analytics Calculations
-  const totalBilled = invoices.reduce((acc, i) => acc + i.grandTotal, 0);
-  const totalCollected = payments.reduce((acc, p) => acc + p.amount, 0);
-  const totalExpenses = expenses.reduce((acc, e) => acc + e.amount, 0);
+  const totalBilled = invoices.reduce((acc, i) => acc + (Number(i.grandTotal) || 0), 0);
+  const totalTax = invoices.reduce((acc, i) => acc + (Number(i.taxTotal) || 0), 0);
+  const totalReceivable = invoices.reduce(
+    (acc, i) => acc + (Number(i.remainingBalance) || 0),
+    0
+  );
+  const totalCollected = payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+  const totalExpenses = expenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
   const netProfit = totalCollected - totalExpenses;
 
   const totalKWInstalled = projects
     .filter((p) => p.status === 'Completed' || p.status === 'Running')
-    .reduce((acc, p) => acc + p.capacityKW, 0);
+    .reduce((acc, p) => acc + (Number(p.capacityKW) || 0), 0);
 
   const handleExportInvoicesCSV = () => {
     exportToCSV('solarix_invoices_report', invoices);
@@ -38,145 +49,194 @@ export const ReportsView: React.FC = () => {
     exportToCSV('solarix_expenses_report', expenses);
   };
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-[#26372D] dark:text-[#E5ECE7] tracking-tight flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[3px_3px_7px_rgba(175,188,177,0.5),-3px_-3px_7px_rgba(255,255,255,0.8)] dark:shadow-[3px_3px_7px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] text-[#25845A] dark:text-[#4ADE80]">
-              <BarChart3 className="w-5 h-5" />
-            </span>
-            <span>Business Financial Reports & Analytics</span>
-          </h2>
-          <p className="text-xs text-[#728078] dark:text-[#98A79D] mt-1 font-medium">
-            Export GST audit statements, revenue vs expense cash flows, KW capacity reports & Excel CSV downloads
-          </p>
-        </div>
+  const handleExportCustomersCSV = () => {
+    exportToCSV('customers');
+  };
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleExportInvoicesCSV}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[3px_3px_7px_rgba(175,188,177,0.5),-3px_-3px_7px_rgba(255,255,255,0.8)] dark:shadow-[3px_3px_7px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] hover:shadow-[1px_1px_3px_rgba(175,188,177,0.5),-1px_-1px_3px_rgba(255,255,255,0.8)] active:shadow-[inset_2px_2px_4px_rgba(175,188,177,0.5),inset_-2px_-2px_4px_rgba(255,255,255,0.8)] text-[#26372D] dark:text-[#E5ECE7] font-bold text-xs transition border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50"
-          >
-            <Download className="w-4 h-4 text-[#728078] dark:text-[#98A79D]" />
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        section="Finance"
+        title="Enterprise Reports & Analytics"
+        subtitle="Export GST audit statements, revenue vs expense cash flows, KW capacity reports & CSV ledgers"
+        actions={
+          <button onClick={handleExportInvoicesCSV} className={corpPrimaryBtnClass}>
+            <Download className="w-4 h-4" />
             <span>Export Invoices CSV</span>
           </button>
-        </div>
+        }
+      />
+
+      {/* Main Financial Summary Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          label="Gross Revenue Billed"
+          value={`₹${totalBilled.toLocaleString('en-IN')}`}
+          subtext={`Across ${invoices.length} Tax Invoices`}
+          icon={<DollarSign className="w-4 h-4" />}
+          tone="indigo"
+        />
+        <KpiCard
+          label="Total Cash Collected"
+          value={`₹${totalCollected.toLocaleString('en-IN')}`}
+          subtext={`${payments.length} payment receipts`}
+          icon={<TrendingUp className="w-4 h-4" />}
+          tone="success"
+          valueClassName="text-[#278269] dark:text-[#70C6B8]"
+        />
+        <KpiCard
+          label="Operational Expenses"
+          value={`₹${totalExpenses.toLocaleString('en-IN')}`}
+          subtext={`${expenses.length} recorded entries`}
+          icon={<PieIcon className="w-4 h-4" />}
+          tone="danger"
+          valueClassName="text-[#C43E4A] dark:text-[#F07882]"
+        />
+        <KpiCard
+          label="Net Realized Margin"
+          value={`₹${netProfit.toLocaleString('en-IN')}`}
+          subtext={`${totalKWInstalled.toLocaleString()} kW solar deployed`}
+          icon={<Sun className="w-4 h-4" />}
+          tone={netProfit >= 0 ? 'success' : 'danger'}
+        />
       </div>
 
-      {/* Main Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#728078] dark:text-[#98A79D] uppercase tracking-wider">Gross Revenue Billed</span>
-            <DollarSign className="w-4 h-4 text-[#25845A] dark:text-[#4ADE80]" />
-          </div>
-          <p className="text-2xl font-black text-[#26372D] dark:text-[#E5ECE7]">
-            ₹{totalBilled.toLocaleString()}
-          </p>
-          <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Across {invoices.length} Tax Invoices</p>
+      {/* GST & Operational Snapshot */}
+      <div className={`${corpCardClass} p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#20283A]/10 dark:border-white/10">
+          <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA]">
+            Live Ledger Snapshot
+          </h3>
+          <StatusBadge variant="indigo">Calculated from Active ERP Records</StatusBadge>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#728078] dark:text-[#98A79D] uppercase tracking-wider">Total Cash Collected</span>
-            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className={`${corpSubtleClass} p-3.5`}>
+            <p className="text-[#748096] dark:text-[#A2ABC0]">Total Output GST</p>
+            <p className="text-base font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums mt-1">
+              ₹{totalTax.toLocaleString('en-IN')}
+            </p>
           </div>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-            ₹{totalCollected.toLocaleString()}
-          </p>
-          <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Realized bank & cash payments</p>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#728078] dark:text-[#98A79D] uppercase tracking-wider">Total Operational Expenses</span>
-            <DollarSign className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+          <div className={`${corpSubtleClass} p-3.5`}>
+            <p className="text-[#748096] dark:text-[#A2ABC0]">Pending Receivables</p>
+            <p className="text-base font-semibold text-[#B67312] dark:text-[#E8B054] tabular-nums mt-1">
+              ₹{totalReceivable.toLocaleString('en-IN')}
+            </p>
           </div>
-          <p className="text-2xl font-black text-rose-600 dark:text-rose-400">
-            ₹{totalExpenses.toLocaleString()}
-          </p>
-          <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">Fuel, transport, labour & materials</p>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[5px_5px_12px_rgba(175,188,177,0.45),-5px_-5px_12px_rgba(255,255,255,0.75)] dark:shadow-[4px_4px_10px_rgba(0,0,0,0.5),-3px_-3px_8px_rgba(255,255,255,0.03)] border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#728078] dark:text-[#98A79D] uppercase tracking-wider">Net Realized Margin</span>
-            <Sun className="w-4 h-4 text-[#25845A] dark:text-[#4ADE80]" />
+          <div className={`${corpSubtleClass} p-3.5`}>
+            <p className="text-[#748096] dark:text-[#A2ABC0]">Registered Customers</p>
+            <p className="text-base font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums mt-1">
+              {customers.length}
+            </p>
           </div>
-          <p className="text-2xl font-black text-[#25845A] dark:text-[#4ADE80]">
-            ₹{netProfit.toLocaleString()}
-          </p>
-          <p className="text-[11px] text-[#728078] dark:text-[#98A79D]">{totalKWInstalled} KW Total Power Deployed</p>
+          <div className={`${corpSubtleClass} p-3.5`}>
+            <p className="text-[#748096] dark:text-[#A2ABC0]">Active SKUs in Stock</p>
+            <p className="text-base font-semibold text-[#20283A] dark:text-[#F2F4FA] tabular-nums mt-1">
+              {products.length}
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Export Modules Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-6 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/60 shadow-[6px_6px_14px_rgba(175,188,177,0.45),-6px_-6px_14px_rgba(255,255,255,0.7)] dark:shadow-[5px_5px_12px_rgba(0,0,0,0.5),-4px_-4px_10px_rgba(255,255,255,0.03)] space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[2px_2px_5px_rgba(175,188,177,0.4),-2px_-2px_5px_rgba(255,255,255,0.7)] text-[#25845A] dark:text-[#4ADE80]">
-              <FileSpreadsheet className="w-6 h-6" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className={`${corpCardClass} p-5 flex flex-col justify-between gap-4`}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E9EAFE] dark:bg-[#929FFF]/15 border border-[#6575D8]/15 dark:border-[#929FFF]/20 text-[#6575D8] dark:text-[#929FFF] flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm">
+                  Invoices Ledger
+                </h3>
+                <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                  Complete Tax & GST records
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-[#26372D] dark:text-[#E5ECE7] text-base">Invoices Ledger</h3>
-              <p className="text-xs text-[#728078] dark:text-[#98A79D]">Complete Tax & GST records</p>
-            </div>
+            <p className="text-xs text-[#748096] dark:text-[#A2ABC0] leading-relaxed">
+              Full invoice breakdown including customer GSTIN, tax split, subtotal, and remaining balances.
+            </p>
           </div>
-          <p className="text-xs text-[#728078] dark:text-[#98A79D]">
-            Download full invoice breakdown including customer GSTIN, tax split, subtotal, and remaining balances.
-          </p>
-          <button
-            onClick={handleExportInvoicesCSV}
-            className="w-full py-2.5 rounded-xl bg-[#25845A] hover:bg-[#1E6B49] text-white font-bold text-xs transition shadow-[3px_3px_8px_rgba(37,132,90,0.35)] flex items-center justify-center gap-2"
-          >
+          <button onClick={handleExportInvoicesCSV} className={`${corpPrimaryBtnClass} w-full`}>
             <Download className="w-4 h-4" />
             <span>Download Invoices CSV</span>
           </button>
         </div>
 
-        <div className="p-6 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/60 shadow-[6px_6px_14px_rgba(175,188,177,0.45),-6px_-6px_14px_rgba(255,255,255,0.7)] dark:shadow-[5px_5px_12px_rgba(0,0,0,0.5),-4px_-4px_10px_rgba(255,255,255,0.03)] space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[2px_2px_5px_rgba(175,188,177,0.4),-2px_-2px_5px_rgba(255,255,255,0.7)] text-emerald-600 dark:text-emerald-400">
-              <TrendingUp className="w-6 h-6" />
+        <div className={`${corpCardClass} p-5 flex flex-col justify-between gap-4`}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E3F3F0] dark:bg-[#70C6B8]/15 border border-[#55AFA5]/25 text-[#278269] dark:text-[#70C6B8] flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm">
+                  Payment Receipts
+                </h3>
+                <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                  Realized Cash & Bank Logs
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-[#26372D] dark:text-[#E5ECE7] text-base">Payment Receipts</h3>
-              <p className="text-xs text-[#728078] dark:text-[#98A79D]">Realized Cash & Bank Logs</p>
-            </div>
+            <p className="text-xs text-[#748096] dark:text-[#A2ABC0] leading-relaxed">
+              Export all incoming payment transactions with receipt numbers, transaction references, and modes.
+            </p>
           </div>
-          <p className="text-xs text-[#728078] dark:text-[#98A79D]">
-            Export all incoming payment transactions with receipt numbers, transaction references, and payment modes.
-          </p>
-          <button
-            onClick={handleExportPaymentsCSV}
-            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-[3px_3px_8px_rgba(5,150,105,0.35)] flex items-center justify-center gap-2"
-          >
-            <Download className="w-4 h-4" />
+          <button onClick={handleExportPaymentsCSV} className={`${corpSecondaryBtnClass} w-full`}>
+            <Download className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
             <span>Download Payments CSV</span>
           </button>
         </div>
 
-        <div className="p-6 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/60 shadow-[6px_6px_14px_rgba(175,188,177,0.45),-6px_-6px_14px_rgba(255,255,255,0.7)] dark:shadow-[5px_5px_12px_rgba(0,0,0,0.5),-4px_-4px_10px_rgba(255,255,255,0.03)] space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[2px_2px_5px_rgba(175,188,177,0.4),-2px_-2px_5px_rgba(255,255,255,0.7)] text-rose-600 dark:text-rose-400">
-              <PieIcon className="w-6 h-6" />
+        <div className={`${corpCardClass} p-5 flex flex-col justify-between gap-4`}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#D14D58]/10 dark:bg-[#F07882]/15 border border-[#D14D58]/20 text-[#C43E4A] dark:text-[#F07882] flex items-center justify-center shrink-0">
+                <PieIcon className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm">
+                  Expense Log Audit
+                </h3>
+                <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                  Operational Spending
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-[#26372D] dark:text-[#E5ECE7] text-base">Expense Log Audit</h3>
-              <p className="text-xs text-[#728078] dark:text-[#98A79D]">Operational Spending</p>
-            </div>
+            <p className="text-xs text-[#748096] dark:text-[#A2ABC0] leading-relaxed">
+              Detailed ledger of site expenses, fuel costs, field labour wages, and material purchases.
+            </p>
           </div>
-          <p className="text-xs text-[#728078] dark:text-[#98A79D]">
-            Detailed ledger of site expenses, fuel expenses, labour costs, and vendor material payments.
-          </p>
-          <button
-            onClick={handleExportExpensesCSV}
-            className="w-full py-2.5 rounded-xl bg-[#E9EEE9] dark:bg-[#1C2620] shadow-[3px_3px_7px_rgba(175,188,177,0.5),-3px_-3px_7px_rgba(255,255,255,0.8)] dark:shadow-[3px_3px_7px_rgba(0,0,0,0.4),-2px_-2px_6px_rgba(255,255,255,0.03)] hover:shadow-[1px_1px_3px_rgba(175,188,177,0.5),-1px_-1px_3px_rgba(255,255,255,0.8)] active:shadow-[inset_2px_2px_4px_rgba(175,188,177,0.5),inset_-2px_-2px_4px_rgba(255,255,255,0.8)] text-[#26372D] dark:text-[#E5ECE7] font-bold text-xs transition border border-[#D5DDD6]/60 dark:border-[#2C3E33]/50 flex items-center justify-center gap-2"
-          >
-            <Download className="w-4 h-4 text-[#728078] dark:text-[#98A79D]" />
+          <button onClick={handleExportExpensesCSV} className={`${corpSecondaryBtnClass} w-full`}>
+            <Download className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
             <span>Download Expenses CSV</span>
+          </button>
+        </div>
+
+        <div className={`${corpCardClass} p-5 flex flex-col justify-between gap-4`}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E9EAFE] dark:bg-[#929FFF]/15 border border-[#6575D8]/15 dark:border-[#929FFF]/20 text-[#6575D8] dark:text-[#929FFF] flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-sm">
+                  Customer Directory
+                </h3>
+                <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                  CRM & KYC Export
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-[#748096] dark:text-[#A2ABC0] leading-relaxed">
+              Download customer master records including phone, village/district address, and GSTIN details.
+            </p>
+          </div>
+          <button onClick={handleExportCustomersCSV} className={`${corpSecondaryBtnClass} w-full`}>
+            <FolderKanban className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+            <span>Download Customers CSV</span>
           </button>
         </div>
       </div>

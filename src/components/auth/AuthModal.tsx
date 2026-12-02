@@ -125,88 +125,110 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
+  const fieldClass =
+    'w-full pl-9 pr-3 py-2 rounded-xl bg-[#F3F5F9] dark:bg-[#1A2030] border border-[#20283A]/10 dark:border-white/10 focus:border-[#6575D8] dark:focus:border-[#929FFF] text-[#20283A] dark:text-[#F2F4FA] focus:outline-none text-xs';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-md bg-[#E9EEE9] dark:bg-[#1B2720] rounded-3xl shadow-[10px_10px_26px_rgba(175,192,178,0.8),-10px_-10px_26px_rgba(255,255,255,0.95)] dark:shadow-[10px_10px_26px_rgba(10,15,12,0.9)] border border-white/80 dark:border-white/10 overflow-hidden">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D8E3DA] dark:border-[#223328] bg-[#E1E8E1]/60 dark:bg-[#141E17]/60">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141824]/55 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#242C3E] rounded-2xl shadow-2xl border border-white/80 dark:border-white/12 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#20283A]/8 dark:border-white/10 bg-[#F3F5F9] dark:bg-[#1A2030]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#25845A] text-white shadow-[2px_2px_5px_rgba(37,132,90,0.35)]">
-              <Sun className="w-5 h-5 text-white" />
+            <div className="p-2 rounded-xl bg-gradient-to-br from-[#6575D8] to-[#55AFA5] text-white">
+              <Sun className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#26372D] dark:text-white">
-                {user ? 'Account & Cloud Sync' : isSignUp ? `Create Account - ${companySettings.companyName}` : `Sign In - ${companySettings.companyName}`}
+              <h3 className="text-sm font-bold text-[#20283A] dark:text-[#F2F4FA]">
+                {user
+                  ? 'Account & Cloud Sync'
+                  : isSignUp
+                  ? `Create Account - ${companySettings.companyName}`
+                  : `Sign In - ${companySettings.companyName}`}
               </h3>
-              <p className="text-[11px] text-[#728078] dark:text-[#8E9F95]">
-                {user ? 'Connected to Firebase Cloud DB' : 'Access your ERP & CRM from anywhere online'}
+              <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                {user
+                  ? isCloudSynced
+                    ? 'Connected to Firebase Cloud DB'
+                    : 'Local / Demo Session Active'
+                  : 'Access your ERP & CRM from anywhere'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-[#728078] hover:text-[#26372D] hover:bg-[#DEE6DF] dark:hover:bg-[#223328] transition"
+            className="p-1.5 rounded-xl text-[#748096] hover:text-[#20283A] dark:hover:text-[#F2F4FA] hover:bg-[#E9EDF5] dark:hover:bg-[#242C3E] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-5">
           {user ? (
-            /* Logged In User State */
-            <div className="space-y-6 text-center">
-              <div className="w-20 h-20 mx-auto rounded-full bg-[#E9EEE9] dark:bg-[#1A261F] shadow-[4px_4px_10px_rgba(175,192,178,0.7),-4px_-4px_10px_rgba(255,255,255,0.95)] p-1 flex items-center justify-center">
-                <div className="w-full h-full rounded-full bg-[#25845A] flex items-center justify-center overflow-hidden">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt={user.displayName || 'User'} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-2xl font-black text-white">
-                      {(user.displayName || user.email || 'S')[0].toUpperCase()}
-                    </span>
-                  )}
-                </div>
+            <div className="space-y-5 text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-[#6575D8] to-[#55AFA5] flex items-center justify-center overflow-hidden border-2 border-white dark:border-white/15 shadow-md">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'User'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-xl font-bold text-white">
+                    {(user.displayName || user.email || 'S')[0].toUpperCase()}
+                  </span>
+                )}
               </div>
 
               <div>
-                <h4 className="text-lg font-extrabold text-[#26372D] dark:text-white">
+                <h4 className="text-base font-bold text-[#20283A] dark:text-[#F2F4FA]">
                   {user.displayName || 'Solar Business Administrator'}
                 </h4>
-                <p className="text-xs text-[#728078] dark:text-[#8E9F95] font-medium">{user.email}</p>
-                <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#25845A]/12 text-[#25845A] dark:text-[#38B57D] text-xs font-bold border border-[#25845A]/25">
+                <p className="text-xs text-[#748096] dark:text-[#A2ABC0]">{user.email}</p>
+                <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E3F3F0] dark:bg-[#70C6B8]/15 text-[#278269] dark:text-[#70C6B8] text-xs font-semibold border border-[#55AFA5]/30">
                   <CloudCheck className="w-4 h-4" />
-                  <span>Real-time Firebase Cloud Storage Active</span>
+                  <span>
+                    {isCloudSynced ? 'Real-time Firebase Cloud Active' : 'Session Active'}
+                  </span>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#D8E3DA] dark:border-[#223328] flex justify-center gap-3">
+              <div className="pt-4 border-t border-[#20283A]/8 dark:border-white/10 flex justify-center gap-2.5">
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl bg-[#E9EEE9] dark:bg-[#1A261F] text-[#26372D] dark:text-[#E5ECE7] font-bold text-xs shadow-[2.5px_2.5px_6px_rgba(175,192,178,0.6),-2.5px_-2.5px_6px_rgba(255,255,255,0.9)] hover:bg-[#EDF2ED] transition"
+                  className="px-4 py-2 rounded-xl bg-[#F3F5F9] dark:bg-[#1A2030] text-[#20283A] dark:text-[#F2F4FA] font-medium text-xs border border-[#20283A]/10 dark:border-white/10 hover:bg-[#E9EAFE] transition-colors cursor-pointer"
                 >
                   Continue to ERP
                 </button>
                 <button
+                  type="button"
                   onClick={handleSignOut}
-                  className="px-5 py-2.5 rounded-xl bg-[#DC2626]/12 hover:bg-[#DC2626]/20 text-[#DC2626] font-bold text-xs flex items-center gap-1.5 transition border border-[#DC2626]/25"
+                  className="px-4 py-2 rounded-xl bg-[#FDECEE] hover:bg-[#D14D58]/20 text-[#C43E4A] dark:text-[#F07882] font-semibold text-xs flex items-center gap-1.5 transition-colors border border-[#D14D58]/25 cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
                 </button>
               </div>
             </div>
           ) : (
-            /* Auth Form (Sign In / Sign Up) */
-            <div className="space-y-5 text-xs">
-              {/* Segmented Switch */}
-              <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#E1E8E1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(170,188,173,0.7),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.9)] text-[#728078] font-bold">
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F3F5F9] dark:bg-[#1A2030] border border-[#20283A]/8 dark:border-white/10 text-[#748096] font-semibold">
                 <button
                   type="button"
                   onClick={() => {
                     setIsSignUp(false);
                     setErrorMsg('');
                   }}
-                  className={`py-2 rounded-xl text-center transition ${
-                    !isSignUp ? 'bg-[#E9EEE9] dark:bg-[#1B2720] text-[#25845A] dark:text-[#38B57D] shadow-[2px_2px_5px_rgba(175,192,178,0.7),-2px_-2px_5px_rgba(255,255,255,0.95)]' : 'hover:text-[#26372D]'
+                  className={`py-1.5 rounded-lg text-center transition-colors cursor-pointer ${
+                    !isSignUp
+                      ? 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#6575D8] dark:text-[#929FFF] shadow-xs'
+                      : 'hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
                   }`}
                 >
                   Sign In
@@ -217,37 +239,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     setIsSignUp(true);
                     setErrorMsg('');
                   }}
-                  className={`py-2 rounded-xl text-center transition ${
-                    isSignUp ? 'bg-[#E9EEE9] dark:bg-[#1B2720] text-[#25845A] dark:text-[#38B57D] shadow-[2px_2px_5px_rgba(175,192,178,0.7),-2px_-2px_5px_rgba(255,255,255,0.95)]' : 'hover:text-[#26372D]'
+                  className={`py-1.5 rounded-lg text-center transition-colors cursor-pointer ${
+                    isSignUp
+                      ? 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#6575D8] dark:text-[#929FFF] shadow-xs'
+                      : 'hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
                   }`}
                 >
                   Create Account
                 </button>
               </div>
 
-              {/* Status Messages */}
               {errorMsg && (
-                <div className="p-3 rounded-2xl bg-[#DC2626]/12 border border-[#DC2626]/30 text-[#DC2626] flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <span className="font-semibold">{errorMsg}</span>
+                <div className="p-3 rounded-xl bg-[#FDECEE] dark:bg-[#F07882]/15 border border-[#D14D58]/25 text-[#C43E4A] dark:text-[#F07882] flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="font-medium">{errorMsg}</span>
                 </div>
               )}
 
               {successMsg && (
-                <div className="p-3 rounded-2xl bg-[#25845A]/12 border border-[#25845A]/30 text-[#25845A] dark:text-[#38B57D] flex items-center gap-2 font-bold">
+                <div className="p-3 rounded-xl bg-[#E3F3F0] dark:bg-[#70C6B8]/15 border border-[#55AFA5]/30 text-[#278269] dark:text-[#70C6B8] flex items-center gap-2 font-semibold">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
-              {/* 1-Click Google Sign In */}
               <button
                 type="button"
                 onClick={handleGoogleAuth}
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#E9EEE9] dark:bg-[#1A261F] hover:bg-[#EDF2ED] text-[#26372D] dark:text-[#E5ECE7] font-bold text-xs shadow-[2.5px_2.5px_6px_rgba(175,192,178,0.6),-2.5px_-2.5px_6px_rgba(255,255,255,0.9)] dark:shadow-[2px_2px_5px_rgba(10,15,12,0.7),-1px_-1px_3px_rgba(38,54,44,0.3)] border border-white/60 dark:border-white/10 flex items-center justify-center gap-3 transition"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#F3F5F9] dark:bg-[#1A2030] hover:bg-[#E9EAFE] dark:hover:bg-[#2D3750] text-[#20283A] dark:text-[#F2F4FA] font-semibold text-xs border border-[#20283A]/10 dark:border-white/10 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
               >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
                     fill="#4285F4"
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -269,57 +291,62 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               </button>
 
               <div className="relative flex items-center justify-center my-2">
-                <div className="border-t border-[#D8E3DA] dark:border-[#223328] w-full" />
-                <span className="bg-[#E9EEE9] dark:bg-[#1B2720] px-3 text-[10px] font-bold text-[#728078] uppercase tracking-wider absolute">
+                <div className="border-t border-[#20283A]/10 dark:border-white/10 w-full" />
+                <span className="bg-[#FFFFFF] dark:bg-[#242C3E] px-3 text-[10px] font-semibold text-[#748096] uppercase tracking-wider absolute">
                   or email login
                 </span>
               </div>
 
-              {/* Email/Password Form */}
               <form onSubmit={handleEmailAuth} className="space-y-3">
                 {isSignUp && (
                   <div>
-                    <label className="block font-semibold mb-1 text-[#26372D] dark:text-[#E5ECE7]">Full Name / Business Name</label>
+                    <label className="block font-medium mb-1 text-[#20283A] dark:text-[#F2F4FA]">
+                      Full Name / Business Name
+                    </label>
                     <div className="relative">
-                      <UserIcon className="w-4 h-4 text-[#728078] absolute left-3 top-3" />
+                      <UserIcon className="w-4 h-4 text-[#748096] absolute left-3 top-2.5" />
                       <input
                         type="text"
                         required
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         placeholder="e.g. Solar Pro Solutions"
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#E1E8E1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(170,188,173,0.7),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.9)] dark:shadow-[inset_1.5px_1.5px_3.5px_rgba(9,14,11,0.85)] border border-transparent focus:border-[#25845A] text-[#26372D] dark:text-white focus:outline-none font-medium"
+                        className={fieldClass}
                       />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block font-semibold mb-1 text-[#26372D] dark:text-[#E5ECE7]">Email Address *</label>
+                  <label className="block font-medium mb-1 text-[#20283A] dark:text-[#F2F4FA]">
+                    Email Address *
+                  </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#728078] absolute left-3 top-3" />
+                    <Mail className="w-4 h-4 text-[#748096] absolute left-3 top-2.5" />
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="admin@solarix.com"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#E1E8E1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(170,188,173,0.7),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.9)] dark:shadow-[inset_1.5px_1.5px_3.5px_rgba(9,14,11,0.85)] border border-transparent focus:border-[#25845A] text-[#26372D] dark:text-white focus:outline-none font-medium"
+                      className={fieldClass}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-[#26372D] dark:text-[#E5ECE7]">Password *</label>
+                  <label className="block font-medium mb-1 text-[#20283A] dark:text-[#F2F4FA]">
+                    Password *
+                  </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-[#728078] absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 text-[#748096] absolute left-3 top-2.5" />
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#E1E8E1] dark:bg-[#121A15] shadow-[inset_1.5px_1.5px_3.5px_rgba(170,188,173,0.7),inset_-1.5px_-1.5px_3.5px_rgba(255,255,255,0.9)] dark:shadow-[inset_1.5px_1.5px_3.5px_rgba(9,14,11,0.85)] border border-transparent focus:border-[#25845A] text-[#26372D] dark:text-white focus:outline-none font-medium"
+                      className={fieldClass}
                     />
                   </div>
                 </div>
@@ -327,10 +354,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 rounded-2xl bg-[#25845A] hover:bg-[#1E6E4A] text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-[3px_3px_8px_rgba(37,132,90,0.35)] mt-2"
+                  className="w-full py-2.5 rounded-xl bg-[#6575D8] hover:bg-[#5262C4] dark:bg-[#929FFF] dark:hover:bg-[#AAB4FF] text-white dark:text-[#141824] font-semibold text-xs flex items-center justify-center gap-2 transition-colors mt-2 cursor-pointer"
                 >
                   {loading ? (
-                    <span className="inline-block animate-pulse">Authenticating...</span>
+                    <span className="animate-pulse">Authenticating...</span>
                   ) : isSignUp ? (
                     <>
                       <UserPlus className="w-4 h-4" />

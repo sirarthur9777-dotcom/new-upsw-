@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, X, User, FileText, Sun, Package, ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -14,6 +14,15 @@ export const GlobalSearchModal: React.FC = () => {
   } = useApp();
 
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!globalSearchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGlobalSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [globalSearchOpen, setGlobalSearchOpen]);
 
   if (!globalSearchOpen) return null;
 
@@ -62,45 +71,54 @@ export const GlobalSearchModal: React.FC = () => {
     matchedProjects.length > 0 ||
     matchedInventory.length > 0;
 
+  const itemCardClass =
+    'p-3 rounded-xl bg-[#F3F5F9] dark:bg-[#1A2030] hover:bg-[#E9EAFE]/70 dark:hover:bg-[#929FFF]/12 border border-[#20283A]/8 dark:border-white/8 cursor-pointer flex items-center justify-between transition-colors';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-2xl bg-[#E9EEE9] dark:bg-[#1C2620] rounded-3xl shadow-[10px_10px_30px_rgba(175,188,177,0.7),-10px_-10px_30px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_24px_rgba(0,0,0,0.6)] border border-[#D5DDD6]/80 dark:border-[#2C3E33]/80 overflow-hidden">
-        {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-[#D5DDD6] dark:border-[#2C3E33] bg-[#E1E8E1]/50 dark:bg-[#151D18]/50">
-          <Search className="w-5 h-5 text-[#25845A] shrink-0" />
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-[#141824]/55 backdrop-blur-sm"
+      onClick={() => setGlobalSearchOpen(false)}
+    >
+      <div
+        className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#242C3E] rounded-2xl shadow-[0_24px_60px_rgba(20,24,36,0.28)] border border-white/80 dark:border-white/12 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#20283A]/8 dark:border-white/10 bg-[#F3F5F9] dark:bg-[#1A2030]">
+          <Search className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by customer name, mobile, invoice #, project ID, barcode..."
-            className="w-full bg-transparent text-sm text-[#26372D] dark:text-[#E5ECE7] font-medium placeholder-[#728078] dark:placeholder-[#98A79D] focus:outline-none"
+            className="w-full bg-transparent text-sm text-[#20283A] dark:text-[#F2F4FA] font-medium placeholder-[#748096] dark:placeholder-[#A2ABC0] focus:outline-none"
           />
           <button
+            type="button"
             onClick={() => setGlobalSearchOpen(false)}
-            className="p-1.5 rounded-xl text-[#728078] hover:text-[#26372D] dark:hover:text-[#E5ECE7] bg-[#E9EEE9] dark:bg-[#151D18] shadow-[2px_2px_5px_rgba(175,188,177,0.4),-2px_-2px_5px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.4)] transition"
+            aria-label="Close global search"
+            className="p-1.5 rounded-xl text-[#748096] hover:text-[#20283A] dark:text-[#A2ABC0] dark:hover:text-[#F2F4FA] hover:bg-[#E9EDF5] dark:hover:bg-[#242C3E] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Search Results */}
         <div className="max-h-96 overflow-y-auto p-4 space-y-4">
           {!q && (
-            <div className="text-center py-10 text-xs text-[#728078] dark:text-[#98A79D]">
-              Type anything to search across Customers, Invoices, Solar Projects, and Stock.
+            <div className="text-center py-10 text-xs text-[#748096] dark:text-[#A2ABC0]">
+              Type to search across Customers, Invoices, Solar Projects, and Inventory.
             </div>
           )}
 
           {q && !hasResults && (
-            <div className="text-center py-10 text-xs text-[#728078] dark:text-[#98A79D]">
-              No matching records found for "{query}".
+            <div className="text-center py-10 text-xs text-[#748096] dark:text-[#A2ABC0]">
+              No matching records found for &ldquo;{query}&rdquo;.
             </div>
           )}
 
           {matchedCustomers.length > 0 && (
             <div>
-              <div className="text-[11px] font-bold text-[#25845A] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-[#6575D8] dark:text-[#929FFF] mb-2 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" />
                 <span>Customers ({matchedCustomers.length})</span>
               </div>
@@ -112,15 +130,17 @@ export const GlobalSearchModal: React.FC = () => {
                       setActiveTab('customers');
                       setGlobalSearchOpen(false);
                     }}
-                    className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#151D18] hover:bg-[#dfe6e0] dark:hover:bg-[#202E25] shadow-[2px_2px_6px_rgba(175,188,177,0.35),-2px_-2px_6px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.3)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70 cursor-pointer flex items-center justify-between transition"
+                    className={itemCardClass}
                   >
-                    <div>
-                      <p className="text-xs font-bold text-[#26372D] dark:text-[#E5ECE7]">{c.name}</p>
-                      <p className="text-[11px] text-[#728078] dark:text-[#98A79D] font-medium">
-                        📱 {c.mobile} | 📍 {c.district}, {c.state}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                        {c.name}
+                      </p>
+                      <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                        {c.mobile} · {c.district}, {c.state}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#25845A]" />
+                    <ArrowRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF] shrink-0" />
                   </div>
                 ))}
               </div>
@@ -129,7 +149,7 @@ export const GlobalSearchModal: React.FC = () => {
 
           {matchedInvoices.length > 0 && (
             <div>
-              <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-[#6575D8] dark:text-[#929FFF] mb-2 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
                 <span>Invoices ({matchedInvoices.length})</span>
               </div>
@@ -141,20 +161,22 @@ export const GlobalSearchModal: React.FC = () => {
                       setActiveTab('billing');
                       setGlobalSearchOpen(false);
                     }}
-                    className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#151D18] hover:bg-[#dfe6e0] dark:hover:bg-[#202E25] shadow-[2px_2px_6px_rgba(175,188,177,0.35),-2px_-2px_6px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.3)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70 cursor-pointer flex items-center justify-between transition"
+                    className={itemCardClass}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#25845A]">{inv.invoiceNumber}</span>
-                        <span className="text-xs font-bold text-[#26372D] dark:text-[#E5ECE7]">
+                        <span className="font-mono text-xs font-semibold text-[#6575D8] dark:text-[#929FFF]">
+                          {inv.invoiceNumber}
+                        </span>
+                        <span className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
                           {inv.customerName}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#728078] dark:text-[#98A79D] font-medium">
-                        Grand Total: ₹{inv.grandTotal.toLocaleString()} | Status: {inv.paymentStatus}
+                      <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] tabular-nums">
+                        Total: ₹{inv.grandTotal.toLocaleString('en-IN')} · {inv.paymentStatus}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#25845A]" />
+                    <ArrowRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF] shrink-0" />
                   </div>
                 ))}
               </div>
@@ -163,7 +185,7 @@ export const GlobalSearchModal: React.FC = () => {
 
           {matchedProjects.length > 0 && (
             <div>
-              <div className="text-[11px] font-bold text-[#25845A] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-[#6575D8] dark:text-[#929FFF] mb-2 flex items-center gap-1.5">
                 <Sun className="w-3.5 h-3.5" />
                 <span>Solar Projects ({matchedProjects.length})</span>
               </div>
@@ -175,15 +197,17 @@ export const GlobalSearchModal: React.FC = () => {
                       setActiveTab('projects');
                       setGlobalSearchOpen(false);
                     }}
-                    className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#151D18] hover:bg-[#dfe6e0] dark:hover:bg-[#202E25] shadow-[2px_2px_6px_rgba(175,188,177,0.35),-2px_-2px_6px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.3)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70 cursor-pointer flex items-center justify-between transition"
+                    className={itemCardClass}
                   >
-                    <div>
-                      <span className="font-mono text-xs font-bold text-[#25845A]">{p.projectId}</span>
-                      <p className="text-xs font-bold text-[#26372D] dark:text-[#E5ECE7]">
-                        {p.customerName} ({p.capacityKW} KW {p.systemType})
+                    <div className="min-w-0">
+                      <span className="font-mono text-xs font-semibold text-[#6575D8] dark:text-[#929FFF]">
+                        {p.projectId}
+                      </span>
+                      <p className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                        {p.customerName} ({p.capacityKW} kW {p.systemType})
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#25845A]" />
+                    <ArrowRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF] shrink-0" />
                   </div>
                 ))}
               </div>
@@ -192,7 +216,7 @@ export const GlobalSearchModal: React.FC = () => {
 
           {matchedInventory.length > 0 && (
             <div>
-              <div className="text-[11px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-[#55AFA5] dark:text-[#70C6B8] mb-2 flex items-center gap-1.5">
                 <Package className="w-3.5 h-3.5" />
                 <span>Stock Items ({matchedInventory.length})</span>
               </div>
@@ -204,15 +228,17 @@ export const GlobalSearchModal: React.FC = () => {
                       setActiveTab('inventory');
                       setGlobalSearchOpen(false);
                     }}
-                    className="p-3 rounded-2xl bg-[#E9EEE9] dark:bg-[#151D18] hover:bg-[#dfe6e0] dark:hover:bg-[#202E25] shadow-[2px_2px_6px_rgba(175,188,177,0.35),-2px_-2px_6px_rgba(255,255,255,0.7)] dark:shadow-[2px_2px_5px_rgba(0,0,0,0.3)] border border-[#D5DDD6]/70 dark:border-[#2C3E33]/70 cursor-pointer flex items-center justify-between transition"
+                    className={itemCardClass}
                   >
-                    <div>
-                      <p className="text-xs font-bold text-[#26372D] dark:text-[#E5ECE7]">{i.name}</p>
-                      <p className="text-[11px] text-[#728078] dark:text-[#98A79D] font-medium">
-                        Stock: {i.currentStock} {i.unit} | Price: ₹{i.unitPrice} | Barcode: {i.barcode}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#20283A] dark:text-[#F2F4FA] truncate">
+                        {i.name}
+                      </p>
+                      <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] tabular-nums">
+                        Stock: {i.currentStock} {i.unit} · ₹{i.unitPrice} · Code: {i.barcode}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#25845A]" />
+                    <ArrowRight className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF] shrink-0" />
                   </div>
                 ))}
               </div>

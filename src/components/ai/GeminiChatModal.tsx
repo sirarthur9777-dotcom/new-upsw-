@@ -112,7 +112,7 @@ How may I assist you today?`,
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
-      alert('Speech recognition is not supported in this browser. You can type your question or use the Live Voice Assistant.');
+      setErrorMessage('Speech recognition is not supported in this browser. Type your question or use Live Voice.');
       return;
     }
 
@@ -121,6 +121,7 @@ How may I assist you today?`,
       setIsListening(false);
     } else {
       try {
+        setErrorMessage(null);
         recognitionRef.current.start();
         setIsListening(true);
       } catch (err) {
@@ -206,6 +207,7 @@ How may I assist you today?`,
 
   const clearChatHistory = () => {
     localStorage.removeItem('upsw_gemini_chat_history');
+    setErrorMessage(null);
     setMessages([
       {
         id: 'welcome-fresh',
@@ -229,100 +231,121 @@ How may I assist you today?`,
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-4xl h-[90vh] max-h-[860px] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141824]/55 backdrop-blur-sm p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#242C3E] border border-[#20283A]/10 dark:border-white/10 w-full max-w-4xl h-[90vh] max-h-[860px] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-[#20283A]/8 dark:border-white/10 bg-[#F3F5F9]/85 dark:bg-[#1A2030]/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/30 shadow-xs">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-[#E9EAFE] dark:bg-[#929FFF]/15 text-[#6575D8] dark:text-[#929FFF] flex items-center justify-center border border-[#6575D8]/15 dark:border-[#929FFF]/20">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm sm:text-base font-semibold text-[#20283A] dark:text-[#F2F4FA]">
                   SolarFlow AI Copilot
                 </h2>
-                <span className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-semibold border border-emerald-300 dark:border-emerald-800">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live ERP Connected
+                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-[#E3F3F0] dark:bg-[#70C6B8]/15 text-[#278269] dark:text-[#70C6B8] font-semibold border border-[#55AFA5]/25">
+                  <ShieldCheck className="w-3 h-3" />
+                  Live ERP
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                22 ERP Tools Active • Multi-turn Reasoning • State Mutation
+              <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0]">
+                22 ERP Tools Active · Multi-turn Reasoning
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Live Voice API Button */}
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenLiveVoice();
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-semibold shadow-xs transition hover:scale-102"
-              title="Launch Real-time Voice with gemini-3.1-flash-live-preview"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#6575D8] hover:bg-[#5262C4] dark:bg-[#929FFF] dark:hover:bg-[#AAB4FF] text-white dark:text-[#141824] text-xs font-semibold transition-colors cursor-pointer"
+              title="Launch Real-time Voice Assistant"
             >
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
-              <span>Live Voice (Live API)</span>
+              <Radio className="w-3.5 h-3.5" />
+              <span>Live Voice</span>
             </button>
 
-            {/* Clear History */}
             <button
+              type="button"
               onClick={clearChatHistory}
-              className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              className="p-2 text-[#748096] hover:text-[#20283A] dark:text-[#A2ABC0] dark:hover:text-[#F2F4FA] rounded-xl hover:bg-[#E9EDF5] dark:hover:bg-[#262D3F] transition-colors cursor-pointer"
               title="Clear Conversation History"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
 
-            {/* Close */}
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              className="p-2 text-[#748096] hover:text-[#20283A] dark:text-[#A2ABC0] dark:hover:text-[#F2F4FA] rounded-xl hover:bg-[#E9EDF5] dark:hover:bg-[#262D3F] transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Sub-bar: Model Selection & Role Switcher */}
-        <div className="px-5 py-2.5 bg-slate-100/60 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-          {/* Role Persona */}
+        {/* Sub-bar */}
+        <div className="px-5 py-2.5 bg-[#E9EDF5]/60 dark:bg-[#1A2030]/75 border-b border-[#20283A]/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-slate-500 dark:text-slate-400 font-medium">Assistant Role:</span>
+            <span className="text-[#748096] dark:text-[#A2ABC0] font-medium">Role:</span>
             <select
               value={rolePersona}
               onChange={(e) => setRolePersona(e.target.value)}
-              className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:ring-2 focus:ring-amber-500 outline-hidden font-medium"
+              className="bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] border border-[#20283A]/10 dark:border-white/10 rounded-lg px-2.5 py-1 text-xs focus:border-[#6575D8] dark:focus:border-[#929FFF] outline-none font-medium"
             >
               <option value="erp_assistant">Operational Copilot (General ERP)</option>
-              <option value="project_manager">Site Project Manager (EPC Projects & Tech)</option>
-              <option value="finance_officer">Finance & Accounts Officer (Billing & Ledgers)</option>
-              <option value="service_technician">Support Engineer (Net Metering & Subsidy)</option>
+              <option value="project_manager">Site Project Manager (EPC Projects &amp; Tech)</option>
+              <option value="finance_officer">Finance &amp; Accounts Officer (Billing &amp; Ledgers)</option>
+              <option value="service_technician">Support Engineer (Net Metering &amp; Subsidy)</option>
             </select>
           </div>
 
-          {/* Model Switcher */}
           <div className="flex items-center gap-2">
-            <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+            <span className="text-[#748096] dark:text-[#A2ABC0] font-medium flex items-center gap-1">
               <Cpu className="w-3.5 h-3.5" />
               Model:
             </span>
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:ring-2 focus:ring-amber-500 outline-hidden font-medium"
+              className="bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] border border-[#20283A]/10 dark:border-white/10 rounded-lg px-2.5 py-1 text-xs focus:border-[#6575D8] dark:focus:border-[#929FFF] outline-none font-medium"
             >
-              <option value="gemini-3.8-flash">gemini-3.8-flash (General Tasks - Recommended)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended)</option>
               <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Complex Reasoning)</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Fast)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fast)</option>
             </select>
           </div>
         </div>
 
+        {/* Inline Error Notice */}
+        {errorMessage && (
+          <div className="px-5 py-2 bg-[#D14D58]/10 border-b border-[#D14D58]/20 text-xs text-[#C43E4A] dark:text-[#F07882] flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{errorMessage}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              className="text-[11px] font-semibold hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Scrollable Message Thread */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F3F5F9]/60 dark:bg-[#141824]/50">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
@@ -330,72 +353,67 @@ How may I assist you today?`,
                 key={msg.id}
                 className={`flex gap-3 max-w-[88%] ${isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'}`}
               >
-                {/* Avatar */}
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold ${
                     isUser
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                      ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824]'
+                      : 'bg-[#E9EAFE] dark:bg-[#262D3F] text-[#6575D8] dark:text-[#929FFF] border border-[#6575D8]/15 dark:border-white/10'
                   }`}
                 >
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
 
-                {/* Message Bubble */}
-                <div className="space-y-2 max-w-full">
+                <div className="space-y-1.5 max-w-full">
                   <div
-                    className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       isUser
-                        ? 'bg-blue-600 text-white rounded-tr-xs'
-                        : 'bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 rounded-tl-xs border border-slate-200/80 dark:border-slate-700/80'
+                        ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824]'
+                        : 'bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] border border-[#20283A]/10 dark:border-white/10 shadow-xs'
                     }`}
                   >
                     <div className="whitespace-pre-wrap">{msg.content}</div>
                   </div>
 
-                  {/* Tool Calls Accordion */}
                   {msg.toolCalls && msg.toolCalls.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
+                    <div className="space-y-1.5 pt-0.5">
                       {msg.toolCalls.map((tool, idx) => {
                         const key = `${msg.id}-tool-${idx}`;
                         const isExpanded = expandedToolCalls[key];
                         return (
                           <div
                             key={key}
-                            className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-xs"
+                            className="bg-white dark:bg-[#242C3E] border border-[#20283A]/10 dark:border-white/10 rounded-xl p-2.5 text-xs"
                           >
                             <button
+                              type="button"
                               onClick={() =>
                                 setExpandedToolCalls((prev) => ({
                                   ...prev,
                                   [key]: !prev[key],
                                 }))
                               }
-                              className="w-full flex items-center justify-between text-left font-mono font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 transition"
+                              className="w-full flex items-center justify-between text-left font-mono font-medium text-[#6575D8] dark:text-[#929FFF] cursor-pointer"
                             >
                               <span className="flex items-center gap-1.5">
-                                <Zap className="w-3.5 h-3.5 text-amber-500" />
+                                <Zap className="w-3.5 h-3.5" />
                                 <span>Tool Call: {tool.name}()</span>
                               </span>
                               {isExpanded ? (
-                                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                                <ChevronUp className="w-3.5 h-3.5 text-[#748096] dark:text-[#A2ABC0]" />
                               ) : (
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                                <ChevronDown className="w-3.5 h-3.5 text-[#748096] dark:text-[#A2ABC0]" />
                               )}
                             </button>
 
                             {isExpanded && (
-                              <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-800 font-mono text-[11px] space-y-1.5 overflow-x-auto text-slate-600 dark:text-slate-300">
+                              <div className="mt-2 pt-2 border-t border-[#20283A]/10 dark:border-white/10 font-mono text-[11px] space-y-1.5 overflow-x-auto text-[#748096] dark:text-[#A2ABC0]">
                                 {tool.args && Object.keys(tool.args).length > 0 && (
-                                  <div>
-                                    <span className="text-slate-400">Args:</span>{' '}
-                                    {JSON.stringify(tool.args)}
-                                  </div>
+                                  <div>Args: {JSON.stringify(tool.args)}</div>
                                 )}
                                 {tool.result && (
                                   <div>
-                                    <span className="text-slate-400">Result:</span>{' '}
-                                    <pre className="max-h-36 overflow-y-auto bg-white dark:bg-slate-950 p-2 rounded-md border border-slate-200 dark:border-slate-800 text-[11px]">
+                                    Result:
+                                    <pre className="max-h-36 overflow-y-auto bg-[#F3F5F9] dark:bg-[#1A2030] p-2 rounded-lg border border-[#20283A]/10 dark:border-white/10 text-[11px] mt-1">
                                       {JSON.stringify(tool.result, null, 2)}
                                     </pre>
                                   </div>
@@ -408,29 +426,27 @@ How may I assist you today?`,
                     </div>
                   )}
 
-                  {/* Executed Actions Badges */}
                   {msg.actions && msg.actions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {msg.actions.map((act, aIdx) => (
                         <span
                           key={aIdx}
-                          className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-medium"
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#E3F3F0] dark:bg-[#70C6B8]/15 text-[#278269] dark:text-[#70C6B8] border border-[#55AFA5]/25 font-medium"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                          <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>{act.summary}</span>
                         </span>
                       ))}
                     </div>
                   )}
 
-                  {/* Metadata line */}
-                  <div className="flex items-center gap-2 text-[10px] text-slate-400 px-1">
+                  <div className="flex items-center gap-2 text-[10px] text-[#748096] dark:text-[#A2ABC0] px-1">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {msg.timestamp}
                     </span>
                     {msg.modelUsed && (
-                      <span className="px-1.5 py-0.2 rounded-sm bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#E9EDF5] dark:bg-[#262D3F]">
                         {msg.modelUsed}
                       </span>
                     )}
@@ -442,16 +458,13 @@ How may I assist you today?`,
 
           {isLoading && (
             <div className="flex gap-3 max-w-[85%] mr-auto items-center">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[#E9EAFE] dark:bg-[#262D3F] text-[#6575D8] dark:text-[#929FFF] border border-[#6575D8]/15 dark:border-white/10 flex items-center justify-center shrink-0">
                 <Bot className="w-4 h-4 animate-spin" />
               </div>
-              <div className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl px-4 py-2.5 text-xs flex items-center gap-2 border border-slate-200 dark:border-slate-700">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" />
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce [animation-delay:0.2s]" />
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce [animation-delay:0.4s]" />
+              <div className="bg-white dark:bg-[#242C3E] text-[#748096] dark:text-[#A2ABC0] rounded-xl px-4 py-2 text-xs flex items-center gap-2 border border-[#20283A]/10 dark:border-white/10">
                 <span className="font-medium">
                   {selectedModel === 'gemini-3.1-pro-preview'
-                    ? 'Pro Reasoning & Calling ERP Tools...'
+                    ? 'Reasoning & Calling ERP Tools...'
                     : 'Executing Tool Calling & Synthesizing Response...'}
                 </span>
               </div>
@@ -461,16 +474,17 @@ How may I assist you today?`,
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Suggestion Chips */}
-        <div className="px-5 py-2 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 overflow-x-auto whitespace-nowrap scrollbar-none flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
+        {/* Suggested Prompts */}
+        <div className="px-5 py-2 border-t border-[#20283A]/8 dark:border-white/10 bg-[#F3F5F9]/80 dark:bg-[#1A2030] overflow-x-auto whitespace-nowrap flex items-center gap-2">
+          <span className="text-[10px] font-semibold text-[#748096] dark:text-[#A2ABC0] uppercase tracking-wider shrink-0">
             Suggested:
           </span>
           {samplePrompts.map((prompt, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => handleSendMessage(prompt)}
-              className="text-xs px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition shrink-0"
+              className="text-xs px-2.5 py-1 rounded-lg bg-white dark:bg-[#242C3E] text-[#20283A] dark:text-[#F2F4FA] border border-[#20283A]/10 dark:border-white/10 hover:border-[#6575D8] dark:hover:border-[#929FFF] hover:text-[#6575D8] dark:hover:text-[#929FFF] transition-colors shrink-0 cursor-pointer"
             >
               {prompt}
             </button>
@@ -478,7 +492,7 @@ How may I assist you today?`,
         </div>
 
         {/* Input Bar */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="p-3.5 border-t border-[#20283A]/8 dark:border-white/10 bg-white dark:bg-[#242C3E]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -486,21 +500,19 @@ How may I assist you today?`,
             }}
             className="flex items-center gap-2"
           >
-            {/* Voice Dictation Button */}
             <button
               type="button"
               onClick={toggleListening}
-              className={`p-3 rounded-xl border transition ${
+              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
                 isListening
-                  ? 'bg-red-500 text-white border-red-600 animate-pulse shadow-md'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:text-amber-500'
+                  ? 'bg-[#D14D58] text-white border-[#D14D58]'
+                  : 'bg-[#F3F5F9] dark:bg-[#1A2030] text-[#748096] dark:text-[#A2ABC0] border-[#20283A]/10 dark:border-white/10 hover:text-[#6575D8] dark:hover:text-[#929FFF]'
               }`}
-              title={isListening ? 'Listening... click to stop' : 'Click to dictate prompt via Voice'}
+              title={isListening ? 'Listening... click to stop' : 'Dictate prompt'}
             >
-              {isListening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+              {isListening ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
             </button>
 
-            {/* Input field */}
             <input
               type="text"
               value={inputPrompt}
@@ -508,19 +520,18 @@ How may I assist you today?`,
               placeholder={
                 isListening
                   ? 'Listening to speech...'
-                  : 'Ask about solar projects, record payments, check subsidies, or type a request...'
+                  : 'Ask about solar projects, record payments, check stock...'
               }
-              className="flex-1 bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder-slate-400 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+              className="flex-1 bg-[#F3F5F9] dark:bg-[#1A2030] text-[#20283A] dark:text-[#F2F4FA] placeholder-[#748096] dark:placeholder-[#A2ABC0] px-3.5 py-2.5 rounded-xl border border-[#20283A]/10 dark:border-white/10 text-sm focus:outline-none focus:border-[#6575D8] dark:focus:border-[#929FFF]"
             />
 
-            {/* Send Button */}
             <button
               type="submit"
               disabled={isLoading || !inputPrompt.trim()}
-              className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-xs transition"
+              className="px-4 py-2.5 rounded-xl bg-[#6575D8] hover:bg-[#5262C4] dark:bg-[#929FFF] dark:hover:bg-[#AAB4FF] disabled:opacity-50 text-white dark:text-[#141824] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>Send</span>
-              <Send className="w-4 h-4" />
+              <Send className="w-3.5 h-3.5" />
             </button>
           </form>
         </div>
