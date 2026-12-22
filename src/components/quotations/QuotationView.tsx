@@ -16,6 +16,8 @@ import {
   FileText,
   Layers,
   Copy,
+  UserPlus,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Quotation, QuotationItem, SystemType, ProjectType } from '../../types';
@@ -44,6 +46,7 @@ export const QuotationView: React.FC = () => {
     quotations,
     customers,
     products,
+    addCustomer,
     addQuotation,
     updateQuotation,
     deleteQuotation,
@@ -73,7 +76,23 @@ export const QuotationView: React.FC = () => {
 
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
 
+  const [customerMode, setCustomerMode] = useState<'saved' | 'direct'>(
+    customers.length > 0 ? 'saved' : 'direct'
+  );
   const [selectedCustomerId, setSelectedCustomerId] = useState(customers[0]?.id || '');
+  const [directName, setDirectName] = useState('');
+  const [directMobile, setDirectMobile] = useState('');
+  const [directEmail, setDirectEmail] = useState('');
+  const [directAddress, setDirectAddress] = useState('');
+  const [directGstin, setDirectGstin] = useState('');
+  const [directState, setDirectState] = useState('Uttar Pradesh');
+  const [directStateCode, setDirectStateCode] = useState('09');
+  const [saveCustomerOnSubmit, setSaveCustomerOnSubmit] = useState(false);
+  const [savingCustomer, setSavingCustomer] = useState(false);
+  const [modalNotice, setModalNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+
   const [capacityKW, setCapacityKW] = useState(10);
   const [systemType, setSystemType] = useState<SystemType>('On Grid');
   const [projectType, setProjectType] = useState<ProjectType>('Residential');
@@ -190,8 +209,62 @@ export const QuotationView: React.FC = () => {
     setFormItems(updated);
   };
 
+  const resetDirectCustomerFields = () => {
+    setDirectName('');
+    setDirectMobile('');
+    setDirectEmail('');
+    setDirectAddress('');
+    setDirectGstin('');
+    setDirectState('Uttar Pradesh');
+    setDirectStateCode('09');
+    setSaveCustomerOnSubmit(false);
+    setModalNotice(null);
+  };
+
+  const handleSaveDirectCustomerNow = async () => {
+    const trimmedName = directName.trim();
+    if (!trimmedName) {
+      setModalNotice({ type: 'error', text: 'Please enter Customer Name before saving.' });
+      return;
+    }
+    setSavingCustomer(true);
+    setModalNotice(null);
+    try {
+      const saved = await addCustomer({
+        name: trimmedName,
+        mobile: directMobile.trim(),
+        email: directEmail.trim(),
+        address: directAddress.trim(),
+        gstNumber: directGstin.trim().toUpperCase(),
+        state: directState.trim() || 'Uttar Pradesh',
+        stateCode: directStateCode.trim() || '09',
+        projectType,
+        documents: [],
+      });
+      setSelectedCustomerId(saved.id);
+      setCustomerMode('saved');
+      setSaveCustomerOnSubmit(false);
+      setModalNotice({
+        type: 'success',
+        text: `Customer "${saved.name}" saved to Customers list and selected.`,
+      });
+      showToast(`Customer ${saved.name} saved!`, 'success');
+    } catch {
+      setModalNotice({ type: 'error', text: 'Failed to save customer. Please try again.' });
+    } finally {
+      setSavingCustomer(false);
+    }
+  };
+
   const openCreateModal = () => {
-    if (customers.length > 0) setSelectedCustomerId(customers[0].id);
+    if (customers.length > 0) {
+      setCustomerMode('saved');
+      setSelectedCustomerId(customers[0].id);
+    } else {
+      setCustomerMode('direct');
+      setSelectedCustomerId('');
+    }
+    resetDirectCustomerFields();
     setCapacityKW(10);
     setSystemType('On Grid');
     setProjectType('Residential');
@@ -231,7 +304,30 @@ export const QuotationView: React.FC = () => {
 
   const openEditModal = (q: Quotation) => {
     setSelectedQuotation(q);
-    setSelectedCustomerId(q.customerId);
+    setModalNotice(null);
+    setSaveCustomerOnSubmit(false);
+    const linkedCustomer = q.customerId ? customers.find((c) => c.id === q.customerId) : null;
+    if (linkedCustomer) {
+      setCustomerMode('saved');
+      setSelectedCustomerId(linkedCustomer.id);
+      setDirectName(linkedCustomer.name || '');
+      setDirectMobile(linkedCustomer.mobile || '');
+      setDirectEmail(linkedCustomer.email || '');
+      setDirectAddress(linkedCustomer.address || '');
+      setDirectGstin(linkedCustomer.gstNumber || '');
+      setDirectState(linkedCustomer.state || 'Uttar Pradesh');
+      setDirectStateCode(linkedCustomer.stateCode || '09');
+    } else {
+      setCustomerMode('direct');
+      setSelectedCustomerId('');
+      setDirectName(q.customerName || '');
+      setDirectMobile(q.customerMobile || '');
+      setDirectEmail(q.customerEmail || '');
+      setDirectAddress(q.customerAddress || '');
+      setDirectGstin(q.customerGstin || '');
+      setDirectState(q.customerState || 'Uttar Pradesh');
+      setDirectStateCode(q.customerStateCode || '09');
+    }
     setCapacityKW(q.capacityKW);
     setSystemType(q.systemType);
     setProjectType(q.projectType);
@@ -256,30 +352,99 @@ export const QuotationView: React.FC = () => {
     setEditModalOpen(true);
   };
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cust = customers.find((c) => c.id === selectedCustomerId);
-    if (!cust) {
-      showToast('Please select a valid customer', 'error');
-      return;
+  const resolveCustomerData = async (fallbackQuote?: Quotation | null) => {
+    if (customerMode === 'saved') {
+      const cust = customers.find((c) => c.id === selectedCustomerId);
+      if (!cust) {
+        setModalNotice({
+          type: 'error',
+          text: 'Please select a saved customer or switch to Direct / New Customer.',
+        });
+        return null;
+      }
+      const address = cust.address || cust.village || cust.district || '';
+      const state = cust.state || 'Uttar Pradesh';
+      const stateCode = cust.stateCode || '09';
+      return {
+        customerId: cust.id,
+        customerName: cust.name,
+        customerEmail: cust.email || '',
+        customerMobile: cust.mobile || '',
+        customerAddress: address,
+        customerState: state,
+        customerStateCode: stateCode,
+        customerGstin: cust.gstNumber || '',
+        savedNewCustomer: false,
+      };
     }
 
+    const trimmedName = directName.trim();
+    if (!trimmedName) {
+      setModalNotice({ type: 'error', text: 'Please enter Customer Name.' });
+      return null;
+    }
+
+    const state = directState.trim() || 'Uttar Pradesh';
+    const stateCode = directStateCode.trim() || '09';
+    let customerId = fallbackQuote?.customerId || '';
+    let savedNewCustomer = false;
+
+    if (saveCustomerOnSubmit) {
+      setSavingCustomer(true);
+      try {
+        const saved = await addCustomer({
+          name: trimmedName,
+          mobile: directMobile.trim(),
+          email: directEmail.trim(),
+          address: directAddress.trim(),
+          gstNumber: directGstin.trim().toUpperCase(),
+          state,
+          stateCode,
+          projectType,
+          documents: [],
+        });
+        customerId = saved.id;
+        savedNewCustomer = true;
+      } finally {
+        setSavingCustomer(false);
+      }
+    }
+
+    return {
+      customerId,
+      customerName: trimmedName,
+      customerEmail: directEmail.trim(),
+      customerMobile: directMobile.trim(),
+      customerAddress: directAddress.trim(),
+      customerState: state,
+      customerStateCode: stateCode,
+      customerGstin: directGstin.trim().toUpperCase(),
+      savedNewCustomer,
+    };
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalNotice(null);
+    const resolved = await resolveCustomerData(null);
+    if (!resolved) return;
+
     const newQ = addQuotation({
-      customerId: cust.id,
-      customerName: cust.name,
-      customerEmail: cust.email || 'customer@gmail.com',
-      customerMobile: cust.mobile,
-      customerAddress: (cust as any).address || (cust as any).village || 'Jaunpur, Uttar Pradesh',
-      customerState: (cust as any).state || 'Uttar Pradesh',
-      customerStateCode: (cust as any).stateCode || '09',
-      customerGstin: (cust as any).gstNumber || '',
-      shippingName: cust.name,
-      shippingAddress: (cust as any).address || (cust as any).village || 'Jaunpur, Uttar Pradesh',
-      shippingMobile: cust.mobile,
-      shippingState: (cust as any).state || 'Uttar Pradesh',
-      shippingStateCode: (cust as any).stateCode || '09',
-      shippingGstin: (cust as any).gstNumber || '',
-      placeOfSupply: '09-Uttar Pradesh',
+      customerId: resolved.customerId,
+      customerName: resolved.customerName,
+      customerEmail: resolved.customerEmail,
+      customerMobile: resolved.customerMobile,
+      customerAddress: resolved.customerAddress,
+      customerState: resolved.customerState,
+      customerStateCode: resolved.customerStateCode,
+      customerGstin: resolved.customerGstin,
+      shippingName: resolved.customerName,
+      shippingAddress: resolved.customerAddress,
+      shippingMobile: resolved.customerMobile,
+      shippingState: resolved.customerState,
+      shippingStateCode: resolved.customerStateCode,
+      shippingGstin: resolved.customerGstin,
+      placeOfSupply: `${resolved.customerStateCode}-${resolved.customerState}`,
       reverseCharge: 'No',
       delivery: 'By Road (Direct Dispatch)',
       paymentTerms: '50% Advance, 40% on Delivery, 10% on Commissioning',
@@ -299,36 +464,38 @@ export const QuotationView: React.FC = () => {
     });
 
     setAddModalOpen(false);
-    showToast(`Quotation ${newQ.quoteNumber} created successfully!`, 'success');
+    showToast(
+      resolved.savedNewCustomer
+        ? `Customer saved & Quotation ${newQ.quoteNumber} created!`
+        : `Quotation ${newQ.quoteNumber} created successfully!`,
+      'success'
+    );
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedQuotation) return;
+    setModalNotice(null);
 
-    const cust = customers.find((c) => c.id === selectedCustomerId) || {
-      name: selectedQuotation.customerName,
-      mobile: selectedQuotation.customerMobile,
-      email: selectedQuotation.customerEmail,
-    };
+    const resolved = await resolveCustomerData(selectedQuotation);
+    if (!resolved) return;
 
     updateQuotation(selectedQuotation.id, {
-      customerId: selectedCustomerId,
-      customerName: cust.name,
-      customerMobile: cust.mobile,
-      customerEmail: cust.email || selectedQuotation.customerEmail,
-      customerAddress:
-        (cust as any).address || selectedQuotation.customerAddress || 'Jaunpur, Uttar Pradesh',
-      customerState: (cust as any).state || selectedQuotation.customerState || 'Uttar Pradesh',
-      customerStateCode: (cust as any).stateCode || selectedQuotation.customerStateCode || '09',
-      customerGstin: (cust as any).gstNumber || selectedQuotation.customerGstin || '',
-      shippingName: cust.name || selectedQuotation.shippingName,
-      shippingAddress:
-        (cust as any).address || selectedQuotation.shippingAddress || 'Jaunpur, Uttar Pradesh',
-      shippingMobile: cust.mobile || selectedQuotation.shippingMobile,
-      shippingState: (cust as any).state || selectedQuotation.shippingState || 'Uttar Pradesh',
-      shippingStateCode: (cust as any).stateCode || selectedQuotation.shippingStateCode || '09',
-      shippingGstin: (cust as any).gstNumber || selectedQuotation.shippingGstin || '',
+      customerId: resolved.customerId,
+      customerName: resolved.customerName,
+      customerMobile: resolved.customerMobile,
+      customerEmail: resolved.customerEmail,
+      customerAddress: resolved.customerAddress,
+      customerState: resolved.customerState,
+      customerStateCode: resolved.customerStateCode,
+      customerGstin: resolved.customerGstin,
+      shippingName: resolved.customerName,
+      shippingAddress: resolved.customerAddress,
+      shippingMobile: resolved.customerMobile,
+      shippingState: resolved.customerState,
+      shippingStateCode: resolved.customerStateCode,
+      shippingGstin: resolved.customerGstin,
+      placeOfSupply: `${resolved.customerStateCode}-${resolved.customerState}`,
       projectType,
       systemType,
       capacityKW,
@@ -343,7 +510,12 @@ export const QuotationView: React.FC = () => {
     });
 
     setEditModalOpen(false);
-    showToast(`Quotation ${selectedQuotation.quoteNumber} updated successfully!`, 'success');
+    showToast(
+      resolved.savedNewCustomer
+        ? `Customer saved & Quotation ${selectedQuotation.quoteNumber} updated!`
+        : `Quotation ${selectedQuotation.quoteNumber} updated successfully!`,
+      'success'
+    );
   };
 
   const handleDeleteConfirm = () => {
@@ -887,22 +1059,222 @@ export const QuotationView: React.FC = () => {
           onSubmit={addModalOpen ? handleCreateSubmit : handleEditSubmit}
           className="space-y-4 text-xs"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
-              <label className={corpLabelClass}>Select Customer *</label>
-              <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className={corpSelectClass}
-              >
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.mobile}) - {c.projectType}
-                  </option>
-                ))}
-              </select>
+          {/* Customer Selection / Direct Walk-in Entry */}
+          <div className={`p-4 ${corpSubtleClass} space-y-3.5`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-xs sm:text-sm flex items-center gap-2">
+                {customerMode === 'direct' ? (
+                  <UserPlus className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                ) : (
+                  <Users className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                )}
+                <span>Customer Details</span>
+              </span>
+
+              <div className="inline-flex rounded-xl p-0.5 bg-[#E9EDF5] dark:bg-[#1A2030] border border-[#20283A]/10 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerMode('saved');
+                    setModalNotice(null);
+                    if (!selectedCustomerId && customers.length > 0) {
+                      setSelectedCustomerId(customers[0].id);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    customerMode === 'saved'
+                      ? 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#5262C4] dark:text-[#929FFF] shadow-sm'
+                      : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+                  }`}
+                >
+                  Saved Customer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerMode('direct');
+                    setModalNotice(null);
+                  }}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    customerMode === 'direct'
+                      ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824] shadow-sm'
+                      : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+                  }`}
+                >
+                  Direct / New
+                </button>
+              </div>
             </div>
 
+            {modalNotice && (
+              <div
+                className={`px-3 py-2 rounded-xl border text-[11px] font-medium flex items-center gap-2 ${
+                  modalNotice.type === 'success'
+                    ? 'bg-[#E3F3F0] dark:bg-[#70C6B8]/15 border-[#278269]/25 text-[#278269] dark:text-[#70C6B8]'
+                    : 'bg-[#FDECEE] dark:bg-[#F07882]/15 border-[#D14D58]/30 text-[#C43E4A] dark:text-[#F07882]'
+                }`}
+              >
+                {modalNotice.type === 'success' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{modalNotice.text}</span>
+              </div>
+            )}
+
+            {customerMode === 'saved' ? (
+              customers.length > 0 ? (
+                <div>
+                  <label className={corpLabelClass}>Select Saved Customer *</label>
+                  <select
+                    value={selectedCustomerId}
+                    onChange={(e) => setSelectedCustomerId(e.target.value)}
+                    className={corpSelectClass}
+                  >
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} {c.mobile ? `(${c.mobile})` : ''} - {c.projectType}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] border border-[#20283A]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[#748096] dark:text-[#A2ABC0]">
+                    No saved customers yet. Create this quotation directly without saving first.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerMode('direct')}
+                    className={`${corpPrimaryBtnClass} px-3 py-1.5 text-[11px]`}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Enter Directly</span>
+                  </button>
+                </div>
+              )
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={corpLabelClass}>Customer Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={directName}
+                      onChange={(e) => setDirectName(e.target.value)}
+                      placeholder="Enter customer / firm name"
+                      className={corpInputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={corpLabelClass}>Mobile Number</label>
+                    <input
+                      type="text"
+                      value={directMobile}
+                      onChange={(e) => setDirectMobile(e.target.value)}
+                      placeholder="e.g. 9876543210"
+                      className={`${corpInputClass} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <label className={corpLabelClass}>Project Type</label>
+                    <select
+                      value={projectType}
+                      onChange={(e) => setProjectType(e.target.value as ProjectType)}
+                      className={corpSelectClass}
+                    >
+                      <option value="Residential">Residential</option>
+                      <option value="Commercial">Commercial</option>
+                      <option value="Industrial">Industrial</option>
+                      <option value="Government">Government</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className={corpLabelClass}>Address / City</label>
+                    <input
+                      type="text"
+                      value={directAddress}
+                      onChange={(e) => setDirectAddress(e.target.value)}
+                      placeholder="Village, street, district"
+                      className={corpInputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={corpLabelClass}>GSTIN (Optional)</label>
+                    <input
+                      type="text"
+                      value={directGstin}
+                      onChange={(e) => setDirectGstin(e.target.value)}
+                      placeholder="Unregistered if blank"
+                      className={`${corpInputClass} font-mono uppercase`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={corpLabelClass}>Email (Optional)</label>
+                    <input
+                      type="email"
+                      value={directEmail}
+                      onChange={(e) => setDirectEmail(e.target.value)}
+                      placeholder="customer@email.com"
+                      className={corpInputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={corpLabelClass}>State</label>
+                    <input
+                      type="text"
+                      value={directState}
+                      onChange={(e) => setDirectState(e.target.value)}
+                      placeholder="Uttar Pradesh"
+                      className={corpInputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={corpLabelClass}>State Code</label>
+                    <input
+                      type="text"
+                      value={directStateCode}
+                      onChange={(e) => setDirectStateCode(e.target.value)}
+                      placeholder="09"
+                      className={`${corpInputClass} font-mono`}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#20283A]/10 dark:border-white/10">
+                  <label className="flex items-center gap-2 cursor-pointer text-[11px] sm:text-xs font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                    <input
+                      type="checkbox"
+                      checked={saveCustomerOnSubmit}
+                      onChange={(e) => setSaveCustomerOnSubmit(e.target.checked)}
+                      className="w-4 h-4 rounded accent-[#6575D8] dark:accent-[#929FFF] cursor-pointer"
+                    />
+                    <span>Also save this customer to Customers list</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={savingCustomer}
+                    onClick={handleSaveDirectCustomerNow}
+                    className={`${corpSecondaryBtnClass} px-3 py-1.5 text-[11px]`}
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
+                    <span>{savingCustomer ? 'Saving...' : 'Save Customer Now'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
               <label className={corpLabelClass}>Plant Capacity (KW)</label>
               <input
@@ -914,9 +1286,7 @@ export const QuotationView: React.FC = () => {
                 className={`${corpInputClass} font-semibold tabular-nums`}
               />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className={corpLabelClass}>System Type</label>
               <select
@@ -1136,8 +1506,14 @@ export const QuotationView: React.FC = () => {
             >
               Cancel
             </button>
-            <button type="submit" className={corpPrimaryBtnClass}>
-              {addModalOpen ? 'Save Quotation' : 'Update Quotation'}
+            <button type="submit" disabled={savingCustomer} className={corpPrimaryBtnClass}>
+              {savingCustomer
+                ? 'Saving...'
+                : addModalOpen
+                ? saveCustomerOnSubmit && customerMode === 'direct'
+                  ? 'Save Customer & Quotation'
+                  : 'Save Quotation'
+                : 'Update Quotation'}
             </button>
           </div>
         </form>

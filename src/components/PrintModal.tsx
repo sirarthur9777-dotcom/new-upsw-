@@ -62,8 +62,8 @@ export const PrintModal: React.FC = () => {
     );
 
     return (
-      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#141824]/75 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
-        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-[#1A2030] rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-white/15 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
+      <div id="print-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-[#141824]/55 dark:bg-[#0D1018]/75 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:h-auto print:w-auto print:overflow-visible print:block print:!transform-none print:!filter-none">
+        <div id="print-modal-shell" className="w-full max-w-5xl h-full sm:h-[95vh] bg-[#F3F5F9] dark:bg-[#141824] rounded-none sm:rounded-2xl shadow-[0_24px_60px_rgba(32,40,58,0.28)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col border border-white/80 dark:border-white/12 print:border-0 print:shadow-none print:bg-white print:h-auto print:w-auto print:max-w-none print:rounded-none print:overflow-visible print:block print:!transform-none print:!filter-none">
           <GSTTaxInvoice
             invoice={liveInvoice}
             companySettings={companySettings}

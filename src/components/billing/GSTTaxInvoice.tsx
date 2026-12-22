@@ -204,7 +204,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
       height: 16mm !important;
     }
     .bill-invoice-meta {
-      height: 20mm !important;
+      height: auto !important;
       min-height: 20mm !important;
       box-sizing: border-box !important;
       break-inside: avoid !important;
@@ -543,6 +543,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
   const station = invoice.station || 'Site Destination';
   const vehicleNo = invoice.vehicleNo || '';
   const grNo = invoice.grNo || '';
+  const ewayBillNo = (invoice.ewayBillNo || '').trim();
 
   // Dynamic UPI Payment QR Code Generation (uses Net Balance Due when advance has been received)
   const merchantUpiId = (companySettings.upiId || 'usatyam30-5@okicici').trim();
@@ -587,25 +588,25 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
     estimatedItemsHeight + extraSummaryHeight > 88;
 
   return (
-    <div id="print-modal-root" className="flex flex-col h-full bg-slate-900/90 text-slate-100 print:h-auto print:bg-white print:overflow-visible print:block">
+    <div id="print-modal-root" className="flex flex-col h-full bg-[#F3F5F9] dark:bg-[#141824] text-[#20283A] dark:text-[#F2F4FA] print:h-auto print:bg-white print:overflow-visible print:block">
       {/* ------------------------------------------------------------- */}
       {/* TOOLBAR CONTROLS (HIDDEN DURING PRINT) */}
       {/* ------------------------------------------------------------- */}
-      <div className="no-print bg-slate-900 text-white px-4 sm:px-6 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-lg shrink-0">
+      <div className="no-print bg-white/85 dark:bg-[#1E2536]/90 backdrop-blur-xl text-[#20283A] dark:text-[#F2F4FA] px-4 sm:px-6 py-3 border-b border-[#20283A]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 shadow-[0_4px_20px_rgba(32,40,58,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+          <div className="w-9 h-9 rounded-xl bg-[#E9EAFE] dark:bg-[#929FFF]/15 text-[#5262C4] dark:text-[#929FFF] flex items-center justify-center border border-[#6575D8]/20 dark:border-[#929FFF]/25 shrink-0">
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white tracking-wide">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-sm font-semibold text-[#20283A] dark:text-[#F2F4FA] tracking-tight">
                 {docTitle} Print Layout
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                100% Exact Matching
+              <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold uppercase tracking-wider bg-[#E3F3F0] dark:bg-[#70C6B8]/15 text-[#278269] dark:text-[#70C6B8] border border-[#278269]/20 dark:border-[#70C6B8]/25">
+                A4 Ready
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono">
+            <p className="text-[11px] text-[#748096] dark:text-[#A2ABC0] font-mono">
               {invoice.invoiceNumber || 'UBSW/2026/002'} • {invoice.date || '2026-09-06'}
             </p>
           </div>
@@ -617,7 +618,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
           <select
             value={docTitle}
             onChange={(e) => setDocTitle(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1A2030] border border-[#20283A]/12 dark:border-white/12 text-[#20283A] dark:text-[#F2F4FA] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#6575D8]/25 focus:border-[#6575D8] dark:focus:border-[#929FFF] cursor-pointer transition-all"
             title="Document Title"
           >
             <option value="BILL OF SUPPLY">BILL OF SUPPLY</option>
@@ -628,7 +629,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
           <select
             value={copyType}
             onChange={(e) => setCopyType(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1A2030] border border-[#20283A]/12 dark:border-white/12 text-[#20283A] dark:text-[#F2F4FA] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#6575D8]/25 focus:border-[#6575D8] dark:focus:border-[#929FFF] cursor-pointer transition-all"
             title="Copy Indicator"
           >
             <option value="Original Copy">Original Copy</option>
@@ -640,7 +641,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
           {onEdit && (
             <button
               onClick={() => onEdit(invoice)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition border border-slate-700"
+              className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] hover:bg-[#E9EAFE]/60 dark:hover:bg-[#2E3850] text-[#20283A] dark:text-[#F2F4FA] font-semibold text-xs transition border border-[#20283A]/12 dark:border-white/12 cursor-pointer"
             >
               Edit Bill
             </button>
@@ -648,25 +649,29 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
 
           <button
             onClick={handleShare}
-            className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition border border-slate-700 flex items-center gap-1.5"
+            className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] hover:bg-[#E9EAFE]/60 dark:hover:bg-[#2E3850] text-[#20283A] dark:text-[#F2F4FA] font-semibold text-xs transition border border-[#20283A]/12 dark:border-white/12 flex items-center gap-1.5 cursor-pointer"
             title="Copy Summary to Clipboard"
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedLink ? (
+              <Check className="w-3.5 h-3.5 text-[#278269] dark:text-[#70C6B8]" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
+            )}
             <span className="hidden sm:inline">{copiedLink ? 'Copied' : 'Share'}</span>
           </button>
 
           <button
             onClick={handleOpenInNewTab}
-            className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition border border-slate-700 flex items-center gap-1.5"
+            className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] hover:bg-[#E9EAFE]/60 dark:hover:bg-[#2E3850] text-[#20283A] dark:text-[#F2F4FA] font-semibold text-xs transition border border-[#20283A]/12 dark:border-white/12 flex items-center gap-1.5 cursor-pointer"
             title="Open Clean A4 Bill in New Tab"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
             <span className="hidden sm:inline">New Tab</span>
           </button>
 
           <button
             onClick={handleSaveA4Document}
-            className="p-1.5 sm:px-3.5 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
+            className="p-1.5 sm:px-3.5 sm:py-1.5 rounded-xl bg-[#278269] hover:bg-[#1F6A55] dark:bg-[#55AFA5] dark:hover:bg-[#70C6B8] text-white dark:text-[#141824] font-semibold text-xs transition flex items-center gap-1.5 shadow-[0_4px_14px_rgba(39,130,105,0.25)] cursor-pointer"
             title="Save / Download Offline Printable A4 Bill"
           >
             <Save className="w-3.5 h-3.5" />
@@ -675,7 +680,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
 
           <button
             onClick={handlePrint}
-            className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95"
+            className="px-4 py-1.5 rounded-xl bg-[#6575D8] hover:bg-[#5262C4] dark:bg-[#929FFF] dark:hover:bg-[#A6B1FF] text-white dark:text-[#141824] font-semibold text-xs transition flex items-center gap-1.5 shadow-[0_4px_14px_rgba(101,117,216,0.3)] active:scale-95 cursor-pointer"
             title="Print or Save as PDF (A4)"
           >
             <Printer className="w-4 h-4" />
@@ -685,7 +690,7 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition ml-1"
+              className="p-1.5 rounded-xl text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA] hover:bg-[#E9EDF5] dark:hover:bg-[#2E3850] transition ml-0.5 cursor-pointer"
               title="Close Preview"
             >
               <X className="w-5 h-5" />
@@ -696,31 +701,36 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
 
       {/* Helper Notification Banner */}
       {saveSuccessMsg && (
-        <div className="no-print bg-emerald-500/10 border-b border-emerald-500/30 text-emerald-300 text-xs px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-400" />
+        <div className="no-print bg-[#E3F3F0] dark:bg-[#70C6B8]/15 border-b border-[#278269]/20 dark:border-[#70C6B8]/25 text-[#278269] dark:text-[#70C6B8] text-xs px-4 py-2 flex items-center justify-between">
+          <div className="flex items-center gap-2 font-medium">
+            <Check className="w-4 h-4 shrink-0" />
             <span>{saveSuccessMsg}</span>
           </div>
-          <button onClick={() => setSaveSuccessMsg(null)} className="text-emerald-400 hover:text-white">
+          <button
+            onClick={() => setSaveSuccessMsg(null)}
+            className="p-0.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {/* Printable Area Instruction */}
-      <div className="no-print bg-slate-800/60 border-b border-slate-700/60 text-slate-400 text-[11px] px-4 py-1.5 text-center flex items-center justify-center gap-2">
-        <span className="text-amber-400">💡 Tip:</span>
-        <span>To save to your computer as PDF, click <strong>Print / Save PDF (A4)</strong> and set Destination to <strong>Save as PDF</strong>.</span>
+      <div className="no-print bg-[#E9EAFE]/65 dark:bg-[#1A2030]/80 border-b border-[#6575D8]/15 dark:border-white/8 text-[#5262C4] dark:text-[#A2ABC0] text-[11px] px-4 py-1.5 text-center flex items-center justify-center gap-2">
+        <Printer className="w-3.5 h-3.5 shrink-0 text-[#6575D8] dark:text-[#929FFF]" />
+        <span>
+          To save as PDF, click <strong className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">Print / Save PDF (A4)</strong> and set Destination to <strong className="font-semibold text-[#20283A] dark:text-[#F2F4FA]">Save as PDF</strong>.
+        </span>
       </div>
 
       {/* ------------------------------------------------------------- */}
       {/* 100% EXACT A4 PRINT CANVAS */}
       {/* ------------------------------------------------------------- */}
-      <div id="print-canvas" className="flex-1 overflow-y-auto p-2 sm:p-6 flex justify-center items-start bg-slate-950/60 print:p-0 print:m-0 print:bg-white">
+      <div id="print-canvas" className="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center items-start bg-[#E9EDF5]/80 dark:bg-[#141824] print:p-0 print:m-0 print:bg-white">
 
         <div
           id="printable-area"
-          className={`bg-white text-black font-sans shadow-2xl border border-black box-border print:border-black ${isMultiPage ? 'multi-page' : 'single-page'}`}
+          className={`bg-white text-black font-sans shadow-[0_18px_50px_rgba(32,40,58,0.16)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.55)] border border-black box-border print:border-black print:shadow-none ${isMultiPage ? 'multi-page' : 'single-page'}`}
           style={{
             width: '200mm',
             maxWidth: '200mm',
@@ -798,6 +808,11 @@ export const GSTTaxInvoice: React.FC<GSTTaxInvoiceProps> = ({
                 <span className="w-32 inline-block">Reverse Charge</span>
                 <span className="mr-1">:</span>
                 <span>{reverseCharge}</span>
+              </div>
+              <div className="flex">
+                <span className="w-32 inline-block">E-Way Bill No.</span>
+                <span className="mr-1">:</span>
+                <span className="font-mono font-semibold">{ewayBillNo}</span>
               </div>
             </div>
 

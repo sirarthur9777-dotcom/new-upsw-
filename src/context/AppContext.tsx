@@ -1170,13 +1170,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         invoiceId: newInvoice.id,
         referenceNo: invNumber,
         projectId: data.projectId,
-        projectName: matchedProj ? `${matchedProj.projectId} (${matchedProj.customerName})` : undefined,
+        ...(matchedProj ? { projectName: `${matchedProj.projectId} (${matchedProj.customerName})` } : {}),
         paymentMethod: (data.paymentMode as any) || 'Bank Transfer',
         accountId: targetAcc ? targetAcc.id : 'ACC-BANK',
         accountName: targetAcc ? targetAcc.name : 'Bank Account',
         amount: advance,
         status: isCheque ? 'Pending' : 'Confirmed',
-        chequeStatus: isCheque ? 'Pending' : undefined,
+        ...(isCheque ? { chequeStatus: 'Pending' as const } : {}),
         notes: `Advance payment for Invoice ${invNumber} from Billing & Invoice module (Customer: ${data.customerName})`,
         createdBy: user?.displayName || 'Billing Staff',
         sourceModule: 'billing',
@@ -1292,7 +1292,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             accountName: targetAcc ? targetAcc.name : 'Bank Account',
             amount: advance,
             status: targetInv.paymentMode === 'Cheque' ? 'Pending' : 'Confirmed',
-            chequeStatus: targetInv.paymentMode === 'Cheque' ? 'Pending' : undefined,
+            ...(targetInv.paymentMode === 'Cheque' ? { chequeStatus: 'Pending' as const } : {}),
             notes: `Advance payment for Invoice ${targetInv.invoiceNumber} from Billing & Invoice module (Customer: ${targetInv.customerName})`,
             createdBy: user?.displayName || 'Billing Staff',
             sourceModule: 'billing',
@@ -1392,11 +1392,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       total: Math.round(it.amount * 1.12),
     }));
 
+    const custAddress = q.customerAddress || '';
+    const custState = q.customerState || 'Uttar Pradesh';
+    const custStateCode = q.customerStateCode || '09';
+    const custGst = q.customerGstin || 'Unregistered';
+
     const createdInvoice = addInvoice({
-      customerId: q.customerId,
+      customerId: q.customerId || '',
       customerName: q.customerName,
-      customerMobile: q.customerMobile,
-      customerAddress: `${q.customerName} Address`,
+      customerMobile: q.customerMobile || '',
+      customerAddress: custAddress,
+      customerGst: custGst,
+      customerState: custState,
+      customerStateCode: custStateCode,
+      shippingName: q.shippingName || q.customerName,
+      shippingAddress: q.shippingAddress || custAddress,
+      shippingMobile: q.shippingMobile || q.customerMobile || '',
+      shippingGst: q.shippingGstin || custGst,
+      shippingState: q.shippingState || custState,
+      shippingStateCode: q.shippingStateCode || custStateCode,
+      placeOfSupply: q.placeOfSupply || `${custStateCode}-${custState}`,
+      reverseCharge: q.reverseCharge || 'No',
       projectType: q.projectType,
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],

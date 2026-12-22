@@ -280,7 +280,7 @@
 }
 
 #printable-area .bill-invoice-meta {
-  height: 20mm;
+  height: auto;
   min-height: 20mm;
   box-sizing: border-box;
   break-inside: avoid;
@@ -622,7 +622,7 @@
   }
 
   #printable-area .bill-invoice-meta {
-    height: 20mm !important;
+    height: auto !important;
     min-height: 20mm !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;

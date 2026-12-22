@@ -18,9 +18,11 @@ import {
   Clock,
   Receipt,
   AlertTriangle,
+  UserPlus,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Invoice, InvoiceItem, PaymentMode, Product } from '../../types';
+import { Invoice, InvoiceItem, PaymentMode, Product, ProjectType } from '../../types';
 import {
   PageHeader,
   KpiCard,
@@ -380,6 +382,7 @@ export const BillingView: React.FC = () => {
     projects,
     products,
     companySettings,
+    addCustomer,
     addInvoice,
     updateInvoice,
     deleteInvoice,
@@ -396,7 +399,24 @@ export const BillingView: React.FC = () => {
   } | null>(null);
   const [deleteTargetInvoice, setDeleteTargetInvoice] = useState<Invoice | null>(null);
 
+  const [customerMode, setCustomerMode] = useState<'saved' | 'direct'>(
+    customers.length > 0 ? 'saved' : 'direct'
+  );
   const [selectedCustomerId, setSelectedCustomerId] = useState(customers[0]?.id || '');
+  const [directName, setDirectName] = useState('');
+  const [directMobile, setDirectMobile] = useState('');
+  const [directAddress, setDirectAddress] = useState('');
+  const [directGst, setDirectGst] = useState('');
+  const [directPan, setDirectPan] = useState('');
+  const [directState, setDirectState] = useState('Uttar Pradesh');
+  const [directStateCode, setDirectStateCode] = useState('09');
+  const [directProjectType, setDirectProjectType] = useState<ProjectType>('Residential');
+  const [saveCustomerOnSubmit, setSaveCustomerOnSubmit] = useState(false);
+  const [savingCustomer, setSavingCustomer] = useState(false);
+  const [modalNotice, setModalNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+
   const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(
@@ -409,6 +429,7 @@ export const BillingView: React.FC = () => {
   const [transportName, setTransportName] = useState('By Road (Direct Dispatch)');
   const [vehicleNo, setVehicleNo] = useState('');
   const [station, setStation] = useState('Site Destination');
+  const [ewayBillNo, setEwayBillNo] = useState('');
 
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const [shippingName, setShippingName] = useState('');
@@ -464,9 +485,66 @@ export const BillingView: React.FC = () => {
     },
   ]);
 
+  const formatCustomerAddress = (address?: string, district?: string) =>
+    [address?.trim(), district?.trim()].filter(Boolean).join(', ');
+
+  const resetDirectCustomerFields = () => {
+    setDirectName('');
+    setDirectMobile('');
+    setDirectAddress('');
+    setDirectGst('');
+    setDirectPan('');
+    setDirectState('Uttar Pradesh');
+    setDirectStateCode('09');
+    setDirectProjectType('Residential');
+    setSaveCustomerOnSubmit(false);
+    setModalNotice(null);
+  };
+
+  const handleSaveDirectCustomerNow = async () => {
+    const trimmedName = directName.trim();
+    if (!trimmedName) {
+      setModalNotice({ type: 'error', text: 'Please enter Customer Name before saving.' });
+      return;
+    }
+    setSavingCustomer(true);
+    setModalNotice(null);
+    try {
+      const saved = await addCustomer({
+        name: trimmedName,
+        mobile: directMobile.trim(),
+        address: directAddress.trim(),
+        gstNumber: directGst.trim().toUpperCase(),
+        panNumber: directPan.trim().toUpperCase(),
+        state: directState.trim() || 'Uttar Pradesh',
+        stateCode: directStateCode.trim() || '09',
+        projectType: directProjectType,
+        documents: [],
+      });
+      setSelectedCustomerId(saved.id);
+      setCustomerMode('saved');
+      setSaveCustomerOnSubmit(false);
+      setModalNotice({
+        type: 'success',
+        text: `Customer "${saved.name}" saved to Customers list and selected.`,
+      });
+    } catch {
+      setModalNotice({ type: 'error', text: 'Failed to save customer. Please try again.' });
+    } finally {
+      setSavingCustomer(false);
+    }
+  };
+
   const openCreateModal = () => {
     setEditingInvoiceId(null);
-    setSelectedCustomerId(customers[0]?.id || '');
+    if (customers.length > 0) {
+      setCustomerMode('saved');
+      setSelectedCustomerId(customers[0].id);
+    } else {
+      setCustomerMode('direct');
+      setSelectedCustomerId('');
+    }
+    resetDirectCustomerFields();
     setSelectedProjectId(projects[0]?.id || '');
     setInvoiceDate(new Date().toISOString().split('T')[0]);
     setDueDate(new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0]);
@@ -476,6 +554,7 @@ export const BillingView: React.FC = () => {
     setTransportName('By Road (Direct Dispatch)');
     setVehicleNo('');
     setStation('Site Destination');
+    setEwayBillNo('');
     setSameAsBilling(true);
     setShippingName('');
     setShippingAddress('');
@@ -523,7 +602,32 @@ export const BillingView: React.FC = () => {
     }
 
     setEditingInvoiceId(inv.id);
-    setSelectedCustomerId(inv.customerId || customers[0]?.id || '');
+    setModalNotice(null);
+    setSaveCustomerOnSubmit(false);
+    const linkedCustomer = inv.customerId ? customers.find((c) => c.id === inv.customerId) : null;
+    if (linkedCustomer) {
+      setCustomerMode('saved');
+      setSelectedCustomerId(linkedCustomer.id);
+      setDirectName(linkedCustomer.name || '');
+      setDirectMobile(linkedCustomer.mobile || '');
+      setDirectAddress(formatCustomerAddress(linkedCustomer.address, linkedCustomer.district));
+      setDirectGst(linkedCustomer.gstNumber || '');
+      setDirectPan(linkedCustomer.panNumber || '');
+      setDirectState(linkedCustomer.state || 'Uttar Pradesh');
+      setDirectStateCode(linkedCustomer.stateCode || '09');
+      setDirectProjectType(linkedCustomer.projectType || 'Residential');
+    } else {
+      setCustomerMode('direct');
+      setSelectedCustomerId('');
+      setDirectName(inv.customerName || '');
+      setDirectMobile(inv.customerMobile || '');
+      setDirectAddress(inv.customerAddress || '');
+      setDirectGst(inv.customerGst && inv.customerGst !== 'Unregistered' ? inv.customerGst : '');
+      setDirectPan(inv.customerPan || '');
+      setDirectState(inv.customerState || 'Uttar Pradesh');
+      setDirectStateCode(inv.customerStateCode || '09');
+      setDirectProjectType(inv.projectType || 'Residential');
+    }
     setSelectedProjectId(inv.projectId || '');
     setInvoiceDate(inv.date || new Date().toISOString().split('T')[0]);
     setDueDate(inv.dueDate || new Date().toISOString().split('T')[0]);
@@ -533,6 +637,7 @@ export const BillingView: React.FC = () => {
     setTransportName(inv.transportName || 'By Road (Direct Dispatch)');
     setVehicleNo(inv.vehicleNo || '');
     setStation(inv.station || 'Site Destination');
+    setEwayBillNo(inv.ewayBillNo || '');
     setSameAsBilling(!inv.shippingName || inv.shippingName === inv.customerName);
     setShippingName(inv.shippingName || '');
     setShippingAddress(inv.shippingAddress || '');
@@ -802,46 +907,110 @@ export const BillingView: React.FC = () => {
   const grandTotal = items.reduce((acc, it) => acc + it.total, 0);
   const remainingBalance = Math.max(0, grandTotal - advancePaid);
 
-  const handleCreateInvoiceSubmit = (e: React.FormEvent) => {
+  const resolveCustomerForInvoice = () => {
+    if (customerMode === 'saved') {
+      const cust = customers.find((c) => c.id === selectedCustomerId);
+      if (!cust) {
+        setModalNotice({
+          type: 'error',
+          text: 'Please select a saved customer or switch to Direct / New Customer.',
+        });
+        return null;
+      }
+      return {
+        customerId: cust.id,
+        customerName: cust.name,
+        customerMobile: cust.mobile || '',
+        customerAddress: formatCustomerAddress(cust.address, cust.district),
+        customerGst: cust.gstNumber || 'Unregistered',
+        customerPan: cust.panNumber || '',
+        customerState: cust.state || 'Uttar Pradesh',
+        customerStateCode: cust.stateCode || '09',
+        projectType: cust.projectType || 'Residential',
+      };
+    }
+
+    const trimmedName = directName.trim();
+    if (!trimmedName) {
+      setModalNotice({ type: 'error', text: 'Please enter Customer Name.' });
+      return null;
+    }
+
+    return {
+      customerId: '',
+      customerName: trimmedName,
+      customerMobile: directMobile.trim(),
+      customerAddress: directAddress.trim(),
+      customerGst: directGst.trim().toUpperCase() || 'Unregistered',
+      customerPan: directPan.trim().toUpperCase(),
+      customerState: directState.trim() || 'Uttar Pradesh',
+      customerStateCode: directStateCode.trim() || '09',
+      projectType: directProjectType,
+    };
+  };
+
+  const handleCreateInvoiceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cust = customers.find((c) => c.id === selectedCustomerId);
-    if (!cust) return;
+    setModalNotice(null);
+    const resolved = resolveCustomerForInvoice();
+    if (!resolved) return;
+
+    let finalCustomerId = resolved.customerId;
+    if (customerMode === 'direct' && saveCustomerOnSubmit) {
+      setSavingCustomer(true);
+      try {
+        const saved = await addCustomer({
+          name: resolved.customerName,
+          mobile: resolved.customerMobile,
+          address: resolved.customerAddress,
+          gstNumber: resolved.customerGst === 'Unregistered' ? '' : resolved.customerGst,
+          panNumber: resolved.customerPan,
+          state: resolved.customerState,
+          stateCode: resolved.customerStateCode,
+          projectType: resolved.projectType,
+          documents: [],
+        });
+        finalCustomerId = saved.id;
+      } finally {
+        setSavingCustomer(false);
+      }
+    } else if (customerMode === 'direct' && editingInvoiceId) {
+      const existing = invoices.find((inv) => inv.id === editingInvoiceId);
+      finalCustomerId = existing?.customerId || '';
+    }
 
     const invoicePayload = {
-      customerId: cust.id,
-      customerName: cust.name,
-      customerMobile: cust.mobile,
-      customerAddress: `${cust.address}, ${cust.district}`,
-      customerGst: cust.gstNumber || 'Unregistered',
-      customerPan: cust.panNumber || '',
-      customerState: cust.state || 'Uttar Pradesh',
-      customerStateCode: cust.stateCode || '09',
+      customerId: finalCustomerId,
+      customerName: resolved.customerName,
+      customerMobile: resolved.customerMobile,
+      customerAddress: resolved.customerAddress,
+      customerGst: resolved.customerGst,
+      customerPan: resolved.customerPan,
+      customerState: resolved.customerState,
+      customerStateCode: resolved.customerStateCode,
 
-      shippingName: sameAsBilling ? cust.name : shippingName || cust.name,
+      shippingName: sameAsBilling ? resolved.customerName : shippingName || resolved.customerName,
       shippingAddress: sameAsBilling
-        ? `${cust.address}, ${cust.district}`
-        : shippingAddress || `${cust.address}, ${cust.district}`,
-      shippingMobile: sameAsBilling ? cust.mobile : shippingMobile || cust.mobile,
-      shippingGst: sameAsBilling
-        ? cust.gstNumber || 'Unregistered'
-        : shippingGst || 'Unregistered',
-      shippingPan: sameAsBilling ? cust.panNumber || '' : shippingPan || '',
-      shippingState: sameAsBilling
-        ? cust.state || 'Uttar Pradesh'
-        : shippingState || 'Uttar Pradesh',
-      shippingStateCode: sameAsBilling
-        ? cust.stateCode || '09'
-        : shippingStateCode || '09',
+        ? resolved.customerAddress
+        : shippingAddress || resolved.customerAddress,
+      shippingMobile: sameAsBilling
+        ? resolved.customerMobile
+        : shippingMobile || resolved.customerMobile,
+      shippingGst: sameAsBilling ? resolved.customerGst : shippingGst || 'Unregistered',
+      shippingPan: sameAsBilling ? resolved.customerPan : shippingPan || '',
+      shippingState: sameAsBilling ? resolved.customerState : shippingState || 'Uttar Pradesh',
+      shippingStateCode: sameAsBilling ? resolved.customerStateCode : shippingStateCode || '09',
 
-      placeOfSupply: placeOfSupply || '09-Uttar Pradesh',
+      placeOfSupply: placeOfSupply || `${resolved.customerStateCode}-${resolved.customerState}`,
       reverseCharge: reverseCharge || 'No',
       grNo: grNo || '',
       transportName: transportName || 'By Road (Direct Dispatch)',
       vehicleNo: vehicleNo || '',
       station: station || 'Site Destination',
+      ewayBillNo: ewayBillNo.trim(),
 
       projectId: selectedProjectId || '',
-      projectType: cust.projectType || 'Residential',
+      projectType: resolved.projectType,
       date: invoiceDate,
       dueDate,
       items,
@@ -1285,86 +1454,295 @@ export const BillingView: React.FC = () => {
               className="flex flex-col flex-1 min-h-0 overflow-hidden"
             >
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-xs">
-                {/* Top Details: Customer & Invoice Meta */}
-                <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-5 ${corpSubtleClass}`}>
-                  <div className="sm:col-span-2 lg:col-span-2">
-                    <label className={corpLabelClass}>Select Customer (Billed To) *</label>
-                    <select
-                      value={selectedCustomerId}
-                      onChange={(e) => setSelectedCustomerId(e.target.value)}
-                      className={corpSelectClass}
+                {/* Top Details: Customer (Saved or Direct/New) & Invoice Meta */}
+                <div className={`p-4 sm:p-5 ${corpSubtleClass} space-y-4`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#20283A]/10 dark:border-white/10">
+                    <span className="font-semibold text-[#20283A] dark:text-[#F2F4FA] text-xs sm:text-sm flex items-center gap-2">
+                      {customerMode === 'direct' ? (
+                        <UserPlus className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                      ) : (
+                        <Users className="w-4 h-4 text-[#6575D8] dark:text-[#929FFF]" />
+                      )}
+                      <span>Billed To (Customer Details)</span>
+                    </span>
+
+                    <div className="inline-flex rounded-xl p-0.5 bg-[#E9EDF5] dark:bg-[#1A2030] border border-[#20283A]/10 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerMode('saved');
+                          setModalNotice(null);
+                          if (!selectedCustomerId && customers.length > 0) {
+                            setSelectedCustomerId(customers[0].id);
+                          }
+                        }}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                          customerMode === 'saved'
+                            ? 'bg-[#FFFFFF] dark:bg-[#242C3E] text-[#5262C4] dark:text-[#929FFF] shadow-sm'
+                            : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+                        }`}
+                      >
+                        Saved Customer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerMode('direct');
+                          setModalNotice(null);
+                        }}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                          customerMode === 'direct'
+                            ? 'bg-[#6575D8] dark:bg-[#929FFF] text-white dark:text-[#141824] shadow-sm'
+                            : 'text-[#748096] dark:text-[#A2ABC0] hover:text-[#20283A] dark:hover:text-[#F2F4FA]'
+                        }`}
+                      >
+                        Direct / New
+                      </button>
+                    </div>
+                  </div>
+
+                  {modalNotice && (
+                    <div
+                      className={`px-3 py-2 rounded-xl border text-[11px] font-medium flex items-center gap-2 ${
+                        modalNotice.type === 'success'
+                          ? 'bg-[#E3F3F0] dark:bg-[#70C6B8]/15 border-[#278269]/25 text-[#278269] dark:text-[#70C6B8]'
+                          : 'bg-[#FDECEE] dark:bg-[#F07882]/15 border-[#D14D58]/30 text-[#C43E4A] dark:text-[#F07882]'
+                      }`}
                     >
-                      {customers.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.mobile}) - {c.district || c.address}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {modalNotice.type === 'success' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{modalNotice.text}</span>
+                    </div>
+                  )}
 
-                  <div>
-                    <label className={corpLabelClass}>Invoice Date</label>
-                    <input
-                      type="date"
-                      value={invoiceDate}
-                      onChange={(e) => setInvoiceDate(e.target.value)}
-                      className={corpInputClass}
-                    />
-                  </div>
+                  {customerMode === 'saved' ? (
+                    customers.length > 0 ? (
+                      <div>
+                        <label className={corpLabelClass}>Select Saved Customer (Billed To) *</label>
+                        <select
+                          value={selectedCustomerId}
+                          onChange={(e) => setSelectedCustomerId(e.target.value)}
+                          className={corpSelectClass}
+                        >
+                          {customers.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} {c.mobile ? `(${c.mobile})` : ''}
+                              {c.district || c.address ? ` - ${c.district || c.address}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-[#FFFFFF] dark:bg-[#242C3E] border border-[#20283A]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[#748096] dark:text-[#A2ABC0]">
+                          No saved customers yet. You can generate this invoice directly without saving first.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCustomerMode('direct')}
+                          className={`${corpPrimaryBtnClass} px-3 py-1.5 text-[11px]`}
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>Enter Directly</span>
+                        </button>
+                      </div>
+                    )
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className={corpLabelClass}>Customer / Firm Name *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directName}
+                            onChange={(e) => setDirectName(e.target.value)}
+                            placeholder="Enter customer or company name"
+                            className={corpInputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={corpLabelClass}>Mobile Number</label>
+                          <input
+                            type="text"
+                            value={directMobile}
+                            onChange={(e) => setDirectMobile(e.target.value)}
+                            placeholder="e.g. 9876543210"
+                            className={`${corpInputClass} font-mono`}
+                          />
+                        </div>
+                        <div>
+                          <label className={corpLabelClass}>Project Type</label>
+                          <select
+                            value={directProjectType}
+                            onChange={(e) => setDirectProjectType(e.target.value as ProjectType)}
+                            className={corpSelectClass}
+                          >
+                            <option value="Residential">Residential</option>
+                            <option value="Commercial">Commercial</option>
+                            <option value="Industrial">Industrial</option>
+                            <option value="Government">Government</option>
+                          </select>
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className={corpLabelClass}>Payment Due Date</label>
-                    <input
-                      type="date"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      className={corpInputClass}
-                    />
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className={corpLabelClass}>Billing Address / Village / City</label>
+                          <input
+                            type="text"
+                            value={directAddress}
+                            onChange={(e) => setDirectAddress(e.target.value)}
+                            placeholder="Full billing address"
+                            className={corpInputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={corpLabelClass}>GSTIN (Optional)</label>
+                          <input
+                            type="text"
+                            value={directGst}
+                            onChange={(e) => setDirectGst(e.target.value)}
+                            placeholder="Unregistered if blank"
+                            className={`${corpInputClass} font-mono uppercase`}
+                          />
+                        </div>
+                        <div>
+                          <label className={corpLabelClass}>PAN (Optional)</label>
+                          <input
+                            type="text"
+                            value={directPan}
+                            onChange={(e) => setDirectPan(e.target.value)}
+                            placeholder="ABCDE1234F"
+                            className={`${corpInputClass} font-mono uppercase`}
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className={corpLabelClass}>Place of Supply</label>
-                    <input
-                      type="text"
-                      value={placeOfSupply}
-                      onChange={(e) => setPlaceOfSupply(e.target.value)}
-                      placeholder="e.g. 09-Uttar Pradesh"
-                      className={corpInputClass}
-                    />
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                        <div>
+                          <label className={corpLabelClass}>State</label>
+                          <input
+                            type="text"
+                            value={directState}
+                            onChange={(e) => setDirectState(e.target.value)}
+                            placeholder="Uttar Pradesh"
+                            className={corpInputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={corpLabelClass}>State Code</label>
+                          <input
+                            type="text"
+                            value={directStateCode}
+                            onChange={(e) => setDirectStateCode(e.target.value)}
+                            placeholder="09"
+                            className={`${corpInputClass} font-mono`}
+                          />
+                        </div>
+                        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 py-1.5">
+                          <label className="flex items-center gap-2 cursor-pointer text-[11px] sm:text-xs font-medium text-[#20283A] dark:text-[#F2F4FA]">
+                            <input
+                              type="checkbox"
+                              checked={saveCustomerOnSubmit}
+                              onChange={(e) => setSaveCustomerOnSubmit(e.target.checked)}
+                              className="w-4 h-4 rounded accent-[#6575D8] dark:accent-[#929FFF] cursor-pointer"
+                            />
+                            <span>Also save this customer to Customers list</span>
+                          </label>
+                          <button
+                            type="button"
+                            disabled={savingCustomer}
+                            onClick={handleSaveDirectCustomerNow}
+                            className={`${corpSecondaryBtnClass} px-3 py-1.5 text-[11px]`}
+                          >
+                            <UserPlus className="w-3.5 h-3.5 text-[#6575D8] dark:text-[#929FFF]" />
+                            <span>{savingCustomer ? 'Saving...' : 'Save Customer Now'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
-                  <div>
-                    <label className={corpLabelClass}>Reverse Charge</label>
-                    <select
-                      value={reverseCharge}
-                      onChange={(e) => setReverseCharge(e.target.value)}
-                      className={corpSelectClass}
-                    >
-                      <option value="No">No</option>
-                      <option value="Yes">Yes</option>
-                    </select>
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-[#20283A]/10 dark:border-white/10">
+                    <div>
+                      <label className={corpLabelClass}>Invoice Date</label>
+                      <input
+                        type="date"
+                        value={invoiceDate}
+                        onChange={(e) => setInvoiceDate(e.target.value)}
+                        className={corpInputClass}
+                      />
+                    </div>
 
-                  <div>
-                    <label className={corpLabelClass}>GR / RR / DC No.</label>
-                    <input
-                      type="text"
-                      value={grNo}
-                      onChange={(e) => setGrNo(e.target.value)}
-                      placeholder="e.g. GR-9821"
-                      className={`${corpInputClass} font-mono`}
-                    />
-                  </div>
+                    <div>
+                      <label className={corpLabelClass}>Payment Due Date</label>
+                      <input
+                        type="date"
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        className={corpInputClass}
+                      />
+                    </div>
 
-                  <div>
-                    <label className={corpLabelClass}>Vehicle Number</label>
-                    <input
-                      type="text"
-                      value={vehicleNo}
-                      onChange={(e) => setVehicleNo(e.target.value)}
-                      placeholder="e.g. UP 62 AB 9988"
-                      className={`${corpInputClass} font-mono uppercase`}
-                    />
+                    <div>
+                      <label className={corpLabelClass}>Place of Supply</label>
+                      <input
+                        type="text"
+                        value={placeOfSupply}
+                        onChange={(e) => setPlaceOfSupply(e.target.value)}
+                        placeholder="e.g. 09-Uttar Pradesh"
+                        className={corpInputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={corpLabelClass}>Reverse Charge</label>
+                      <select
+                        value={reverseCharge}
+                        onChange={(e) => setReverseCharge(e.target.value)}
+                        className={corpSelectClass}
+                      >
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className={corpLabelClass}>GR / RR / DC No.</label>
+                      <input
+                        type="text"
+                        value={grNo}
+                        onChange={(e) => setGrNo(e.target.value)}
+                        placeholder="e.g. GR-9821"
+                        className={`${corpInputClass} font-mono`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={corpLabelClass}>Vehicle Number</label>
+                      <input
+                        type="text"
+                        value={vehicleNo}
+                        onChange={(e) => setVehicleNo(e.target.value)}
+                        placeholder="e.g. UP 62 AB 9988"
+                        className={`${corpInputClass} font-mono uppercase`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={corpLabelClass}>E-Way Bill No.</label>
+                      <input
+                        type="text"
+                        value={ewayBillNo}
+                        onChange={(e) => setEwayBillNo(e.target.value)}
+                        placeholder="e.g. 1234 5678 9012"
+                        className={`${corpInputClass} font-mono`}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1462,15 +1840,6 @@ export const BillingView: React.FC = () => {
                         Line items are automatically synchronized and calculated in real-time
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      id="add-invoice-item-btn"
-                      onClick={() => handleAddItem()}
-                      className={corpPrimaryBtnClass}
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Add Item</span>
-                    </button>
                   </div>
 
                   <datalist id="billing-inventory-products">
@@ -1655,6 +2024,19 @@ export const BillingView: React.FC = () => {
                       </div>
                     ))}
                   </div>
+
+                  {/* Easy-access Add Item button positioned right below the items list */}
+                  <div className="pt-1 flex justify-center sm:justify-end">
+                    <button
+                      type="button"
+                      id="add-invoice-item-btn"
+                      onClick={() => handleAddItem()}
+                      className={`${corpPrimaryBtnClass} w-full sm:w-auto justify-center px-5 py-2.5`}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Total Summary Row */}
@@ -1780,40 +2162,46 @@ export const BillingView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const cust = customers.find((c) => c.id === selectedCustomerId);
-                    if (!cust) return;
+                    setModalNotice(null);
+                    const resolved = resolveCustomerForInvoice();
+                    if (!resolved) return;
                     const previewInv: Invoice = {
                       id: 'preview-' + Date.now(),
                       invoiceNumber: `${companySettings.invoicePrefix || 'UB-INV-'}PREVIEW`,
-                      customerId: cust.id,
-                      customerName: cust.name,
-                      customerMobile: cust.mobile,
-                      customerAddress: `${cust.address}, ${cust.district}`,
-                      customerGst: cust.gstNumber || 'Unregistered',
-                      customerPan: cust.panNumber,
-                      customerState: cust.state || 'Uttar Pradesh',
-                      customerStateCode: cust.stateCode || '09',
-                      shippingName: sameAsBilling ? cust.name : shippingName || cust.name,
+                      customerId: resolved.customerId,
+                      customerName: resolved.customerName,
+                      customerMobile: resolved.customerMobile,
+                      customerAddress: resolved.customerAddress,
+                      customerGst: resolved.customerGst,
+                      customerPan: resolved.customerPan,
+                      customerState: resolved.customerState,
+                      customerStateCode: resolved.customerStateCode,
+                      shippingName: sameAsBilling
+                        ? resolved.customerName
+                        : shippingName || resolved.customerName,
                       shippingAddress: sameAsBilling
-                        ? `${cust.address}, ${cust.district}`
-                        : shippingAddress || `${cust.address}, ${cust.district}`,
-                      shippingMobile: sameAsBilling ? cust.mobile : shippingMobile || cust.mobile,
+                        ? resolved.customerAddress
+                        : shippingAddress || resolved.customerAddress,
+                      shippingMobile: sameAsBilling
+                        ? resolved.customerMobile
+                        : shippingMobile || resolved.customerMobile,
                       shippingGst: sameAsBilling
-                        ? cust.gstNumber || 'Unregistered'
+                        ? resolved.customerGst
                         : shippingGst || 'Unregistered',
-                      shippingPan: sameAsBilling ? cust.panNumber : shippingPan,
-                      shippingState: sameAsBilling
-                        ? cust.state || 'Uttar Pradesh'
-                        : shippingState,
+                      shippingPan: sameAsBilling ? resolved.customerPan : shippingPan,
+                      shippingState: sameAsBilling ? resolved.customerState : shippingState,
                       shippingStateCode: sameAsBilling
-                        ? cust.stateCode || '09'
+                        ? resolved.customerStateCode
                         : shippingStateCode,
-                      placeOfSupply: placeOfSupply || '09-Uttar Pradesh',
+                      placeOfSupply:
+                        placeOfSupply || `${resolved.customerStateCode}-${resolved.customerState}`,
                       reverseCharge: reverseCharge || 'No',
                       grNo,
                       transportName,
                       vehicleNo,
                       station,
+                      ewayBillNo: ewayBillNo.trim(),
+                      projectType: resolved.projectType,
                       date: invoiceDate,
                       dueDate,
                       items,
@@ -1850,8 +2238,12 @@ export const BillingView: React.FC = () => {
                   >
                     Cancel
                   </button>
-                  <button type="submit" className={corpPrimaryBtnClass}>
-                    Save &amp; Generate Invoice
+                  <button type="submit" disabled={savingCustomer} className={corpPrimaryBtnClass}>
+                    {savingCustomer
+                      ? 'Saving...'
+                      : saveCustomerOnSubmit && customerMode === 'direct'
+                      ? 'Save Customer & Invoice'
+                      : 'Save & Generate Invoice'}
                   </button>
                 </div>
               </div>
